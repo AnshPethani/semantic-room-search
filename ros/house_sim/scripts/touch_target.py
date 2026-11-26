@@ -4,6 +4,7 @@
 Needs house_nav.launch.py running (AMCL localized) and the scenario's objects spawned.
     ros2 run house_sim touch_target.py --name obj_bottle_0
     ros2 run house_sim touch_target.py --name obj_cell_phone_0 --scenario demo
+    ros2 run house_sim touch_target.py --name obj_cup_0 --label cup --position 8.2 0.75 0.05
 
 1. Nav2 drives to a standoff pose 0.5 m in front of the target, facing it (closest free
    candidate first; up to --tries candidates).
@@ -14,8 +15,10 @@ Needs house_nav.launch.py running (AMCL localized) and the scenario's objects sp
    objects too low for the camera at close range). Contact with anything else is a failure.
 3. The robot backs off to a 0.30 m gap, so Nav2 can plan the next goal.
 
-The target position comes from the scenario (same data as data/objects_<scenario>.json);
-later it can come from a Detection message instead. Exit code 0 on success.
+The target position comes from the scenario (same data as data/objects_<scenario>.json), or,
+with --position, from a detection (the task manager passes the position of a Detection message;
+--label gives its class, and --name is still the Gazebo model name used to recognize the target
+in the bumper contacts). Exit code 0 on success.
 """
 import argparse
 import math
@@ -28,7 +31,7 @@ import rclpy
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PoseStamped, TwistStamped
-from house_objects import load_yaml, place_objects  # sibling scripts, installed together
+from house_objects import footprint_radius, load_yaml, place_objects  # sibling scripts
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from rclpy.duration import Duration
 from rclpy.parameter import Parameter
@@ -114,20 +117,36 @@ def main():
                     help="stay at the target after the touch (Nav2 cannot plan from there)")
     ap.add_argument("--truth", action="store_true",
                     help="after the touch, check it against Gazebo's true robot pose (D-094)")
+    ap.add_argument("--position", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                    help="target position in the map frame, e.g. from a detection; replaces the "
+                         "scenario lookup (needs --label; z is not used)")
+    ap.add_argument("--label", help="class of the target (a catalog class), with --position")
+    ap.add_argument("--yaw", type=float, default=0.0,
+                    help="yaw of the target in rad, for the --truth check, with --position")
     args, _ = ap.parse_known_args()
 
     share = get_package_share_directory("house_sim")
     layout = load_yaml(os.path.join(share, "layout", "house_layout.yaml"))
     catalog = load_yaml(os.path.join(share, "objects", "catalog.yaml"))
-    scenario_path = args.scenario if os.path.isfile(args.scenario) else os.path.join(
-        share, "objects", "scenarios", f"{args.scenario}.yaml")
-    with open(scenario_path, encoding="utf-8") as f:
-        objects = place_objects(layout, catalog, yaml.safe_load(f))
-    target = next((o for o in objects if o["name"] == args.name), None)
-    if target is None:
-        print(f"ERROR: no object {args.name} in scenario {args.scenario}; known: "
-              f"{', '.join(o['name'] for o in objects)}", file=sys.stderr)
-        return 1
+    if args.position is not None:
+        # The target is given by a detection (task manager), not looked up in the scenario.
+        if args.label not in catalog["classes"]:
+            print(f"ERROR: --position needs --label, one of: {', '.join(catalog['classes'])}",
+                  file=sys.stderr)
+            return 1
+        target = {"name": args.name, "label": args.label, "x": args.position[0],
+                  "y": args.position[1], "yaw": args.yaw,
+                  "radius": footprint_radius(catalog["classes"][args.label])}
+    else:
+        scenario_path = args.scenario if os.path.isfile(args.scenario) else os.path.join(
+            share, "objects", "scenarios", f"{args.scenario}.yaml")
+        with open(scenario_path, encoding="utf-8") as f:
+            objects = place_objects(layout, catalog, yaml.safe_load(f))
+        target = next((o for o in objects if o["name"] == args.name), None)
+        if target is None:
+            print(f"ERROR: no object {args.name} in scenario {args.scenario}; known: "
+                  f"{', '.join(o['name'] for o in objects)}", file=sys.stderr)
+            return 1
     txy, radius = (target["x"], target["y"]), target["radius"]
     near_h = near_side_height(catalog["classes"][target["label"]])
 

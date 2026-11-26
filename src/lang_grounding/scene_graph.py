@@ -99,6 +99,21 @@ class SceneGraph(BaseModel):
                for d in self.doors if OUTSIDE in d.between}
         return tuple(rid for rid in self.room_ids if rid in ids)
 
+    def rooms_at(self, x: float, y: float, tol: float = 0.0) -> list[str]:
+        """IDs of the rooms that contain the point (in file order). With `tol` > 0 a point within
+        `tol` metres of a room's boundary also counts, for example a robot in a doorway."""
+        point = (float(x), float(y))
+        return [
+            room.id for room in self.rooms
+            if _point_in_polygon(point, room.polygon)
+            or (tol > 0 and _distance_to_boundary(point, room.polygon) <= tol)
+        ]
+
+    def room_at(self, x: float, y: float) -> str:
+        """ID of the room that contains the point, or "" if it is outside all rooms (D-007)."""
+        found = self.rooms_at(x, y)
+        return found[0] if found else ""
+
 
 # --------------------------------------------------------------------------- geometry
 

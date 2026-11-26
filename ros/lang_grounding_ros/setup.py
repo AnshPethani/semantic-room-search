@@ -9,7 +9,11 @@ setup(
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
-        ("share/" + package_name + "/launch", ["launch/ground_command.launch.py"]),
+        ("share/" + package_name + "/launch", [
+            "launch/ground_command.launch.py",
+            "launch/oracle_detector.launch.py",
+            "launch/task_manager.launch.py",
+        ]),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
@@ -20,6 +24,8 @@ setup(
     entry_points={
         "console_scripts": [
             "ground_command_node = lang_grounding_ros.ground_command_node:main",
+            "oracle_detector_node = lang_grounding_ros.oracle_detector_node:main",
+            "task_manager_node = lang_grounding_ros.task_manager_node:main",
         ],
     },
 )

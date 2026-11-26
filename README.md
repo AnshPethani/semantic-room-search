@@ -3,8 +3,8 @@
 LLM-grounded semantic object search in a known floorplan (CSC 591 Advanced Robotics).
 
 The `lang_grounding` package turns a natural-language command into target objects and a
-probability prior over rooms. It is pure Python with no ROS dependency; ROS 2 wrappers will live
-in `ros/`.
+probability prior over rooms. It is pure Python with no ROS dependency; the ROS 2 packages that use
+it (the grounding service, the oracle detector, the task manager) are in `ros/`.
 
 ## Setup
 
@@ -34,8 +34,18 @@ python -m lang_grounding.ground "find the banana" --backend gemini --no-log
 ## ROS 2
 
 `ros/semantic_msgs` (messages and the `/ground_command` service type) and `ros/lang_grounding_ros`
-(a thin service node around this library) are built in the separate pixi environment, not in the
-`.venv`. Setup, run commands and parameters: [docs/ROS.md](docs/ROS.md).
+(thin nodes around this library) are built in a ROS 2 Jazzy environment of their own, not in the
+`.venv`: pixi (RoboStack) on Ansh's Mac, apt ROS 2 on Ubuntu in WSL on Kristika's machine (both
+verified, with the steps in [docs/ROS.md](docs/ROS.md), which also has the run commands,
+parameters and what has and has not been exercised).
+
+The same package also has the oracle detector (`oracle_detector_node`, `/semantic/detections`):
+a perfect-camera stand-in for YOLO that reads `data/objects_<scenario>.json`. Its logic is
+`src/lang_grounding/oracle_detector.py` (no ROS); see the same document.
+
+`task_manager_node` runs one search trial per call (grounding, room order, Nav2 to viewpoints,
+turns, detections, touch) and appends a record to `results/trials/trials.jsonl`; its loop is
+`ros/lang_grounding_ros/lang_grounding_ros/trial.py` (no ROS, tested with a fake robot).
 
 ## Tests and lint
 

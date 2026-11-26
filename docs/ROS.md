@@ -1,11 +1,16 @@
-# ROS 2 interfaces and the grounding service
+# ROS 2 interfaces, the grounding service, the oracle detector and the task manager
 
-Two packages under `ros/` (decisions D-128 to D-132 in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md)):
+Packages under `ros/` (decisions D-128 to D-132, D-150 to D-155, D-160 to D-167 in
+[DESIGN_DECISIONS.md](DESIGN_DECISIONS.md)):
 
+- `house_sim` (ament_cmake, Kristika's): the Gazebo world, Nav2, objects, clutter, the touch
+  controller and the room-order planner.
 - `semantic_msgs` (ament_cmake): `msg/RoomProb`, `msg/Detection`, `srv/GroundCommand`.
-- `lang_grounding_ros` (ament_python): the `/ground_command` service node, a thin wrapper. It
-  contains no grounding logic; everything comes from the pure-Python library in `src/lang_grounding`
-  (which never imports ROS, D-010).
+- `lang_grounding_ros` (ament_python): thin nodes around the pure-Python code: the
+  `/ground_command` service, the oracle detector and the task manager. The logic is in
+  `src/lang_grounding` (which never imports ROS, D-010) and in the plain modules of the package.
+
+Verification status (2026-11-26) is at the end of this document.
 
 ## The service
 
@@ -26,27 +31,51 @@ Two packages under `ros/` (decisions D-128 to D-132 in [DESIGN_DECISIONS.md](DES
 A keyword-fallback answer (the LLM failed or answered invalidly twice) is still `success: true` with
 `source: fallback`, so the planner always gets a prior. `success: false` means there is no prior.
 
-## One-time setup (pixi / RoboStack environment)
+## One-time setup (two environments, both verified)
 
-The ROS environment is separate from the repository's Python 3.12 `.venv`, and the node imports the
-library from the repository. Replace `<repo>` with the path of this repository.
+The ROS environment is separate from the repository's Python 3.12 `.venv`, and the nodes import the
+library from the repository (through `PYTHONPATH`, which the launch files set). Replace `<repo>`
+with the path of this repository. The library needs pydantic (the only dependency besides the
+standard library); PyYAML is already part of ROS. Put the API key in `<repo>/.env` (see
+`.env.example`): the grounding node reads it with the library's own loader.
 
-1. Open the pixi shell of the ROS environment, then check the Python version of that environment:
-   `python --version`. The library declares `requires-python >= 3.12` for the `.venv`; the node
-   uses `PYTHONPATH` instead of installing the package, so that declaration is not checked. If
-   the environment has an older Python and the import fails with a syntax error, tell me which
-   version it is.
-2. The library needs pydantic (the only dependency besides the standard library). In the pixi
-   environment: `pixi add pydantic` (or `pip install pydantic`). PyYAML is already part of ROS.
-3. Build the two packages from the repository root (so that colcon finds `ros/`):
-   ```
-   cd <repo>
-   colcon build --symlink-install --base-paths ros --packages-select semantic_msgs lang_grounding_ros
-   source install/setup.bash        # install/setup.zsh in zsh
-   ```
-   Use `--symlink-install`: the launch file finds the repository through the link.
-4. Put the API key in `<repo>/.env` (see `.env.example`). The node reads it with the library's own
-   loader (parameter `env_file`); nothing needs to be exported.
+### A. Ansh's Mac: ROS 2 Jazzy in pixi (RoboStack), verified 2026-11-26
+
+The workspace is `~/Desktop/sem3/Robotics/ros_sim` (Python 3.12.14, Gazebo GUI on).
+
+```
+cd ~/Desktop/sem3/Robotics/ros_sim
+pixi add pydantic                                    # once
+ln -s <repo>/ros/semantic_msgs        src/semantic_msgs         # once: symlinks into the repo
+ln -s <repo>/ros/lang_grounding_ros   src/lang_grounding_ros
+ln -s <repo>/ros/house_sim            src/house_sim
+chmod +x <repo>/ros/house_sim/scripts/*.py           # once, see the note below
+pixi run bash -c "colcon build --symlink-install --packages-select semantic_msgs lang_grounding_ros house_sim"
+export SEMANTIC_ROOM_SEARCH_ROOT=<repo>              # for the launch files
+```
+
+Run every ROS command **from inside `ros_sim`**, through `pixi run`, in a non-login `bash`:
+
+```
+pixi run bash -c "source install/setup.bash && ros2 launch house_sim house_world.launch.py"
+pixi run bash -c "source install/setup.bash && ros2 launch lang_grounding_ros ground_command.launch.py backend:=fake"
+```
+
+Notes: with `--symlink-install` the installed `house_sim` scripts are symlinks to the sources, so
+`ros2 run house_sim ...` needs the source files to be executable; git had them non-executable, hence
+the `chmod +x` (committing the executable bit would remove this step).
+
+### B. Kristika's machine: apt ROS 2 Jazzy, Ubuntu 24.04 in WSL, verified 2026-11-17
+
+```
+pip install --user --break-system-packages "pydantic>=2"   # Ubuntu's own python3-pydantic is 1.x
+cd ~/ros2_ws
+colcon build --symlink-install --base-paths <repo>/ros --packages-select semantic_msgs lang_grounding_ros house_sim
+source install/setup.bash
+```
+
+In both, use `--symlink-install`: the launch files find the repository through the link (or
+through `SEMANTIC_ROOM_SEARCH_ROOT`).
 
 ## Run
 
@@ -97,13 +126,105 @@ An empty string selects the library's default for the file parameters. The launc
 - Calls run in a `MultiThreadedExecutor` (4 threads) with a reentrant callback group, and each
   call waits for a worker thread with the timeout; a slow call does not block other calls.
 
-## Not yet verified (nothing here has been built or run)
+## Oracle detector (`oracle_detector_node`, D-150 to D-154)
 
-- That `colcon build` generates the messages and that the `ament_python` package installs
-  (`--base-paths ros` is my assumption about how this repository is built).
-- Imports in the pixi environment: the Python version, pydantic, and that `<repo>/src` on
-  `PYTHONPATH` is enough.
-- That `additional_env` PYTHONPATH and the substitution-valued parameters in the launch file work
-  with this launch_ros version.
-- The node itself under a real executor, and the service call from `ros2 service call`.
-- Real latency of the Gemini and Ollama backends through the node.
+Publishes `semantic_msgs/Detection` on `/semantic/detections` as if a perfect camera had seen
+the objects of `data/objects_<scenario>.json` (`source: oracle`), so the task manager and E2 to
+E4 can run without YOLO. The commands below are for Kristika's setup; on the Mac wrap each one as
+in the setup section above (`pixi run bash -c "source install/setup.bash && ..."` from `ros_sim`).
+
+```
+colcon build --symlink-install --base-paths <repo>/ros --packages-select semantic_msgs lang_grounding_ros
+source install/setup.bash
+ros2 launch house_sim trial.launch.py                          # world, Nav2 (TF map -> camera), objects
+ros2 launch lang_grounding_ros oracle_detector.launch.py        # scenario:=demo by default
+ros2 topic echo /semantic/detections
+```
+
+The node needs TF `map` to `camera_rgb_frame` (AMCL running) and simulated time; the library is
+imported from `<repo>/src` (the launch file sets `PYTHONPATH`) and needs pydantic, as for
+`/ground_command`. An object is published when it is in the camera's field of view and range, no
+wall is between camera and object, and it has been so for 3 consecutive ticks (5 Hz); then at
+most twice a second while it stays in view. Detections carry the object's centre in the `map`
+frame, `confidence` 1.0 and `room_id` from `data/scene_graph.json`.
+
+| Parameter | Launch default | Meaning |
+|---|---|---|
+| `objects_file` | `<repo>/data/objects_<scenario>.json` | ground truth (D-074); only labels in the vocabulary are used |
+| `scene_graph_file`, `vocabulary_file` | `<repo>/data/scene_graph.json`, `<repo>/configs/vocabulary.json` | room IDs; detector classes |
+| `map_file` | `<repo>/ros/house_sim/maps/house_map.yaml` | static map for line of sight; if unreadable, "same room only" and one warning |
+| `max_range`, `min_range` | 5.0, 0.3 | m, distance from the camera |
+| `hz` | 5.0 | detector ticks per second |
+| `noise_std`, `seed` | 0.0, 0 | m, optional gaussian noise on the published position (seeded) |
+| `hfov`, `camera_frame`, `tf_max_age_s` | 1.02974, `camera_rgb_frame`, 0.5 | extras: field of view (D-097), TF frame, oldest accepted TF |
+| `use_sim_time` | `true` | simulated time |
+
+Launch arguments: `scenario`, `repo_root`, `max_range`, `min_range`, `hz`, `noise_std`, `seed`,
+`use_sim_time`. The default `max_range` 5.0 m is open (D-155): Ansh proposes 3.0 m for E2 and E3
+(the viewpoint coverage range); say which value a run used. The TF warning printed before AMCL is
+initialized is expected: the `map` frame appears once the initial pose is set. Verified status:
+see the end of this document.
+
+## Task manager (`task_manager_node`, D-160 to D-166)
+
+Runs one search trial and exits: command, `/ground_command`, room order (`room_order.py`), Nav2 to
+a viewpoint, a 360 degree turn, detections, then approach and touch (`touch_target.py`). Start
+`trial.launch.py` (world, Nav2, objects, clutter), `ground_command.launch.py` and
+`oracle_detector.launch.py` first. The harness calls it once per trial:
+
+```
+ros2 run lang_grounding_ros task_manager_node --ros-args \
+    -p command:="find the banana" -p strategy:=ours -p scenario:=demo -p trial_id:=t001 -p seed:=1
+ros2 launch lang_grounding_ros task_manager.launch.py command:="I'm thirsty" strategy:=nearest
+```
+
+`PYTHONPATH` needs `<repo>/src` and `<repo>/ros/house_sim/scripts` (`room_order.py` is not
+installed by `house_sim`; the launch file sets both, `ros2 run` needs you to export them).
+Parameters (all but `command` have defaults): `strategy` (ours, nearest, sweep, oracle),
+`scenario`, `trial_id`, `seed` (recorded only), `timeout_s` (600, simulated), `wall_timeout_s`
+(1800), `output_dir` (`<repo>/results/trials`), `no_target_rooms` (comma-separated, default `E`),
+`confidence_threshold` (0.5), `ground_timeout_s`, `goto_timeout_s`, `spin_timeout_s`,
+`spin_method` (`nav2` or `cmd_vel`), `touch_truth` (true), `touch_*_timeout_s`, `objects_file`,
+`scene_graph_file`, `vocabulary_file`, `startup_timeout_s`.
+
+One line per trial is appended to `<output_dir>/trials.jsonl` (targets, grounding source and
+latency, prior, room order, arrival times, times to first detection and to finish, path length,
+collisions, result, failure reason, touch gap and bearing) and a one-line summary is printed.
+Result values: `found_touched`, `found_touch_failed`, `not_found`, `timeout`, `error`. Exit code:
+0 for the first four, 1 for `error` (the record is still written), 2 for bad inputs or when
+TF, Nav2 or `/ground_command` are missing.
+
+The new `--position`, `--label` and `--yaw` options of `touch_target.py` (D-164) are a change to
+Kristika's file and need her review. The loop itself (`trial.py`) is tested with a fake robot in
+`tests/test_task_manager.py`.
+
+## Verification status (2026-11-26)
+
+Verified live on Ansh's Mac (ROS 2 Jazzy in pixi, Gazebo GUI), and for the grounding node also on
+Kristika's WSL setup (2026-11-17):
+
+- Build of `semantic_msgs`, `lang_grounding_ros` and `house_sim` with `--symlink-install`; the
+  launch files find the repository and set `PYTHONPATH`.
+- `house_world`: Gazebo runs; `/bumper`, `/camera/image_raw`, `/camera/depth/image_raw` and its
+  camera info, `/odom` and `/scan` are present.
+- `/ground_command`: `backend:=fake` and `backend:=gemini` (1.2 s); the second identical call is a
+  cache hit (`source: cache`, 0.0004 s).
+- Oracle detector: detections match `data/objects_demo.json` (positions, `room_id`, frame `map`,
+  `source: oracle`, confidence 1.0); no bedroom objects are detected from K or LR.
+- Task manager: two trials with `ours`. t001 "find the banana": `found_touched`, 40.6 s simulated,
+  path 7.0 m, 0 collisions, touch gap 0.049 m, Gazebo check PASS; the banana was detected at 10.3 s
+  while the robot was still driving to the viewpoint. t002 "find the teddy bear": rooms LR then B2
+  (B2 over B1 on cost, 3.755 m against 4.181 m), `found_touched`, 92.2 s, path 14.9 m, 0
+  collisions, gap 0.134 m, PASS. Costs came from Nav2 and the Nav2 spin worked.
+
+Not exercised yet (listed as unverified in the decisions):
+
+- `backend:=ollama` through the node; any `success: false` answer, a timeout, a `source: fallback`
+  answer; the node's start-up failure exit code.
+- Oracle detector: noise, `use_sim_time` false, the fallback without a map, the 2 Hz limit
+  measured, a stale TF, decor in the objects file.
+- Task manager: the `nearest`, `sweep` and `oracle` strategies; a failed grounding call; all
+  timeouts; the end states `found_touch_failed`, `not_found` and `timeout`; the exit codes; the
+  `cmd_vel` turn and the repeat after a failed Nav2 spin; a skipped viewpoint; a collision with
+  clutter; multi-target commands; `ros2 run` without the launch file.
+- YOLO: blocked on realistic object models (D-167).
