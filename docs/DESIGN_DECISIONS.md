@@ -55,8 +55,9 @@ Entry format: ID, date, status, decision, why, alternatives considered.
 ## Grounding node design
 
 ### D-008 Planner behavior on grounding failure and fallback
-- **Date:** 2026-11-17 | **Status:** Agreed (asked by Ansh in D-128/D-130, decided by Kristika)
-- **Decision:** When `/ground_command` returns `success: false` (no prior), the room-order planner uses a uniform prior over all rooms, so the cost term alone orders the rooms; every room is still searched, the trial continues, and the failure is logged with the trial. When it returns `success: true` with `source: fallback`, the planner uses that keyword-table prior exactly like an LLM prior. The planner records `source` (`llm`, `cache`, `fallback`, or none for a failure) with every trial, so E2/E3 results can be split by it.
+- **Date:** 2026-11-17 | **Status:** Agreed (asked by Ansh in D-128/D-130, decided by Kristika; amended by Kristika on 2026-11-29, see Amendment)
+- **Amendment (2026-11-29, Kristika):** a trial whose `/ground_command` call returns `success: false` ends at once as a failure (the task manager's `error` with reason `grounding_failed`, D-160) and counts as a failed trial in the success rate; it is not searched with a uniform prior. Reason: without grounding there is no target list, so there is nothing to search for (Ansh's point in D-160). The rest of D-008 stands: a `fallback` answer is used like an LLM prior, and `source` is recorded with every trial. `room_order.planner_prior()` keeps its uniform-prior branch for offline use; the task manager does not reach it.
+- **Decision (original):** When `/ground_command` returns `success: false` (no prior), the room-order planner uses a uniform prior over all rooms, so the cost term alone orders the rooms; every room is still searched, the trial continues, and the failure is logged with the trial. When it returns `success: true` with `source: fallback`, the planner uses that keyword-table prior exactly like an LLM prior. The planner records `source` (`llm`, `cache`, `fallback`, or none for a failure) with every trial, so E2/E3 results can be split by it.
 - **Why:** the search stays complete (proposal: zero-probability rooms are still visited); the fallback prior is validated and exists for this case (D-014); recording the source keeps LLM and fallback trials distinguishable.
 - **Alternatives:** the fixed-sweep baseline order for a failed call (mixes a baseline into the method's results); aborting the trial (a grounding outage would count as a search failure); treating a fallback prior as no prior (throws away a usable prior).
 
@@ -767,7 +768,7 @@ string source                   # "yolo" or "oracle"
 - **Alternatives:** the installed share path for the map (requires `house_sim` to be built and sourced); an exact-time TF lookup with a timeout (stalls the timer).
 
 ### D-155 Oracle detection range for E2 and E3
-- **Date:** 2026-11-26 | **Status:** Open (waiting on Kristika; Ansh proposes 3.0 m)
+- **Date:** 2026-11-26 | **Status:** Agreed (3.0 m; Kristika, 2026-11-29). Still to do: run E2/E3 with `max_range:=3.0` (the code default stays 5.0 m per D-152 unless changed).
 - **Decision (proposed):** use `max_range` 3.0 m for the oracle detector in E2 and E3, the same number as the viewpoint coverage `camera_range` (D-081). The default in the code stays 5.0 m (D-152) until this is agreed; every run states the value it used, because `max_range` is a parameter of `oracle_detector.launch.py`.
 - **Why:** the viewpoints were chosen so that a 360° turn covers a room within 3.0 m; with 5.0 m the oracle would see objects the viewpoint plan did not count on, which makes the search look better than the plan promises. Neither number has been measured against a real detector.
 - **Alternatives:** keep 5.0 m (more generous to every strategy, but disagrees with D-081); change `camera_range` in the layout to 5.0 m (changes the viewpoints Kristika generated).
@@ -782,7 +783,8 @@ string source                   # "yolo" or "oracle"
 - **Alternatives:** a long-running node taking trials over a service (more state to reset between trials); one script mixing ROS and logic (untestable without Gazebo); `error` also exiting 0 (the harness could not tell a broken run from a result).
 
 ### D-161 Rooms never searched: `no_target_rooms`, default E
-- **Date:** 2026-11-26 | **Status:** Proposed (the E exclusion needs Kristika's confirmation, open point 5)
+- **Date:** 2026-11-26 | **Status:** Proposed (the E exclusion confirmed by Kristika on 2026-11-29, with the rule below; other parts unverified)
+- **Rule added (Kristika, 2026-11-29):** because E is never searched, the E2/E3 placement (80% plausible, 20% implausible) must never put a target in E or any other room in `no_target_rooms`; the trial runner should check this when it writes a scenario.
 - **Evidence:** E was not visited in t001 or t002. Not exercised: other `no_target_rooms` values, and the sweep baseline without E.
 - **Decision:** The rooms in `no_target_rooms` (parameter, comma-separated, default `E`) are removed from the planner's room list: they are not searched or visited. The grounding prior for the other rooms is renormalized to sum to 1 (uniform if it has no mass there). The sweep baseline uses the planner's fixed order without those rooms. All four strategies use the same list, so E2 compares them on the same rooms. Unknown room IDs, or excluding every room, stop the trial before it starts.
 - **Why:** the entry hall holds decor only (D-153), so it cannot hold a target; searching it would only add time to every strategy.
@@ -803,7 +805,7 @@ string source                   # "yolo" or "oracle"
 - **Alternatives:** straight-line costs only (ignores walls); `cmd_vel` turning only (open-loop timing, not logged by Nav2).
 
 ### D-164 Touch step reuses `touch_target.py`; change to Kristika's file
-- **Date:** 2026-11-26 | **Status:** Proposed (changes a file of Kristika's; needs her review)
+- **Date:** 2026-11-26 | **Status:** Proposed (reviewed and accepted by Kristika on 2026-11-29, with the truth-check change of D-176; the unexercised outcomes below are still unverified)
 - **Evidence:** the touch ran live through the task manager with `--position`: t001 gap 0.049 m, Gazebo check PASS; t002 gap 0.134 m, PASS. `ros2 run house_sim touch_target.py` needed the source scripts to be executable (`chmod +x`, D-132). Not exercised: `no_object_match`, `truth_fail`, `no_result`, `touch_timeout`, and a missing Gazebo verdict.
 - **Decision:** The touch is `touch_target.py` run as a process (`ros2 run house_sim touch_target.py ...`), so its logic is reused unchanged. `touch_target.py` got three optional arguments: `--position X Y Z` (the target position in the map frame, replacing the scenario lookup; z is not used), `--label` (the class, needed to get the footprint radius and near-side height from the catalog) and `--yaw` (for the `--truth` check). `--name` stays required: it is the Gazebo model name that identifies the target in `/bumper` contacts. Without `--position` the script behaves as before. The task manager identifies the model from the detection: the object of the same label in the objects file nearest to the detected position, within 0.5 m (this uses the ground-truth file, which is fine for the oracle detector; a YOLO detector will need another way to name the touched model, or contacts matched by label). If no object matches, the trial ends `found_touch_failed` (`touch:no_object_match`). The process is started with `--no-back-off` (the trial ends at the touch) and `--truth` (D-094, parameter `touch_truth`, default true) and the node keeps spinning meanwhile, so bumper and odometry still reach the counters. Its `RESULT` and `TRUTH` lines are parsed: the touch succeeds only if the controller says SUCCEEDED and, when the Gazebo check printed a verdict, it is PASS (outcome `truth_fail` otherwise); without a verdict the controller's result stands. A touch that prints no `RESULT` is `no_result`; one that exceeds `touch_wall_timeout_s` (600 real seconds) is stopped and is `touch_timeout`. The record has outcome, gap, bearing and the Gazebo check.
 - **Why:** do not rewrite Kristika's logic; D-094 says the acceptance must not rest on the controller's own estimate.
@@ -880,13 +882,20 @@ string source                   # "yolo" or "oracle"
 - **Alternatives:** keeping the 0.18 x 0.04 box and only moving the visual (the curved banana would stick out up to 0.08 m to one side); a flat laptop (no closed laptop model was found).
 - **Limits:** the laptop fix helps the approach from the lid side only; the task manager may approach from another side, where the lid can again pull the estimate. The teddy bear passed with a contact at 14.1°, close to the facing limit.
 
+### D-176 Truth check uses the target's pose from Gazebo
+- **Date:** 2026-11-29 | **Status:** Proposed (verified in Gazebo on 2026-11-29: `touch_target.py --name obj_orange_0 --truth` printed `TRUTH obj_orange_0: gap 0.048 m, bearing 0.3 deg, PASS (Gazebo pose 2.591 0.722 -2.222; target 2.500 0.600 0.000 from gazebo)`; the fallback to the given position was not exercised live)
+- **Decision:** with `--truth`, `touch_target.py` now also runs `gz model -m <name> -p` for the target and measures the true gap to the footprint at that pose (`touch_check.true_target`); only if Gazebo gives no pose does it use the given position (scenario, or `--position`/`--yaw`). The TRUTH line ends with `; target <x> <y> <yaw> from gazebo|given)`; the part before is unchanged, so `touch_check.parse_truth` and the task manager's `_TRUTH_RE` (D-164) still parse it.
+- **Why:** found in the review of D-164: with `--position` the target position is the detection, so the "truth" check measured against the detector's own estimate. Same result with the oracle (its position is the truth file's), wrong with YOLO or `noise_std` > 0. D-094 says the acceptance must not rest on estimates.
+- **Alternatives:** reading the truth file (the task manager's objects file could differ from what was spawned; Gazebo is what is there).
+
 ## Open points to confirm with Kristika
-1. The assumptions of D-151 and D-153 about the map and the objects file (location, format, what is on the map, where decor goes).
+1. ~~The assumptions of D-151 and D-153~~ Confirmed by Kristika on 2026-11-29 from the house_sim code: the map Nav2 and the oracle use is the static map `ros/house_sim/maps/house_map.yaml`, generated from the layout with walls and the closed exterior door occupied and no targets or clutter on it (D-052, D-090); `position` in `objects_<scenario>.json` is the object's center (z = half its height, `house_objects.truth`); there is no decor yet, and decor, if added, goes into the same file with labels outside the vocabulary.
 2. That the task manager can consume `/semantic/detections` as D-150 describes: reliable QoS with queue depth 10, a detection every 0.5 s per confirmed object, `confidence` always 1.0, and `position` being the object's centre.
-3. **Open (D-155):** whether the oracle `max_range` 5.0 m and the viewpoint `camera_range` 3.0 m (D-081) should be the same number for the experiments. Ansh proposes 3.0 m for E2 and E3.
-4. **Open (D-164): the change to `touch_target.py` needs Kristika's review:** the new `--position`, `--label` and `--yaw` options and the import of `footprint_radius` (it works live, but it is her file); and that `room_order.py` is not installed by `house_sim` (the task manager reads it from the repository through `PYTHONPATH`); and that the executable bit of `ros/house_sim/scripts/*.py` should be committed (it was needed on the Mac).
-5. That excluding the entry hall E from every strategy (D-161) is what the E2 comparison should do, and that a touched model is identified from the objects file for the oracle detector (D-164).
-6. **Open (D-167):** YOLO is blocked on realistic object models; the catalog is placeholder shapes.
+3. ~~Open (D-155)~~ Decided 2026-11-29: 3.0 m for E2 and E3.
+4. ~~Open (D-164)~~ Reviewed and accepted by Kristika on 2026-11-29, with the truth-check change D-176; `room_order.py` read through `PYTHONPATH` and the committed executable bit are fine. Was: the new `--position`, `--label` and `--yaw` options and the import of `footprint_radius` (it works live, but it is her file); and that `room_order.py` is not installed by `house_sim` (the task manager reads it from the repository through `PYTHONPATH`); and that the executable bit of `ros/house_sim/scripts/*.py` should be committed (it was needed on the Mac).
+5. ~~E exclusion and touched-model lookup~~ Confirmed by Kristika on 2026-11-29: E is excluded for every strategy, and the E2/E3 placement must never put a target in E (rule added to D-161); identifying the touched model from the objects file is fine for the oracle detector (D-167 covers YOLO).
+6. **D-167:** realistic models are in for 10 of 12 classes (D-170 to D-175); apple and remote are still plain shapes, so YOLO can be tried, but not for those two.
+7. D-008 amended (2026-11-29): a failed grounding call ends the trial as a failure.
 
 Former points 1–4 were answered by D-050, D-006, D-007 and D-074; former Phase 5 points 1–3 by D-128 (`source` field agreed), D-008 (planner behavior) and the 2026-11-17 build check in Kristika's setup (see the decision history).
 
@@ -900,6 +909,7 @@ Former points 1–4 were answered by D-050, D-006, D-007 and D-074; former Phase
 7. The final report and the demo: E1 (two result folders, section 4 of the status report), E2 to E4, and the failure analysis.
 
 ## Decision history
+- 2026-11-29: Kristika's answers to Ansh's open points: D-155 agreed (oracle 3.0 m); D-008 amended (failed grounding ends the trial as a failure); D-161 E exclusion confirmed with a placement rule; D-164 reviewed and accepted, with D-176 (truth check reads the target's pose from Gazebo) proposed; D-151/D-153 assumptions confirmed.
 - 2026-11-29: Touch acceptance with the realistic objects: 10/12 (banana and laptop failed the Gazebo check). D-175 proposed: banana box and visual offset from the collision view, laptop turned lid toward the approach. D-174 (LF line endings) proposed after `python3\r` stopped the scripts in WSL.
 - 2026-11-29: D-173 proposed: catalog shapes resized to the measured models and drawn as nested Fuel models (10 classes); laptop and teddy bear moved 5 cm in the demo scenario; touch acceptance to be repeated.
 - 2026-11-29: D-172 proposed: models chosen (red ACE mug, turquoise bowl, the other first choices); `model_sizes.py` measures them before the catalog changes. Gallery bottle verified upright on the floor.

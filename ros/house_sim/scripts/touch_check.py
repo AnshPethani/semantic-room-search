@@ -32,6 +32,19 @@ def parse_gz_pose(text):
     return (x, y, float(triples[1][2]))
 
 
+def true_target(gz_text, given_xy, given_yaw):
+    """((x, y), yaw, source) of the target for the truth check (D-176).
+
+    gz_text: output of `gz model -m <target> -p`. Its pose is used when it parses (source
+    "gazebo"), so the check does not rest on a detected position; otherwise the given position
+    and yaw are used (source "given": the scenario's or the --position/--yaw arguments).
+    """
+    pose = parse_gz_pose(gz_text or "")
+    if pose is None:
+        return (given_xy[0], given_xy[1]), given_yaw, "given"
+    return (pose[0], pose[1]), pose[2], "gazebo"
+
+
 def nearest_footprint_point(point, center, spec, yaw):
     """Point of the object's footprint closest to `point` (the point itself if inside)."""
     if spec["shape"] == "box":

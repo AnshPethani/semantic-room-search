@@ -65,6 +65,32 @@ def test_verified_bottle_run_passes():
     assert tc.touch_ok(gap, bearing)
 
 
+GZ_LAPTOP = """Requesting state for world [house]...
+
+Model: [95]
+  - Name: obj_laptop_0
+  - Pose [ XYZ (m) ] [ RPY (rad) ]:
+    [8.150000 5.450000 0.097000]
+    [0.000000 0.000000 3.141593]
+"""
+
+
+def test_true_target_prefers_gazebo_over_the_given_position():
+    # D-176: with --position the given xy is a detection; the check uses Gazebo's pose.
+    xy, yaw, src = tc.true_target(GZ_LAPTOP, (8.10, 5.40), 0.0)
+    assert src == "gazebo"
+    assert xy == pytest.approx((8.15, 5.45)) and yaw == pytest.approx(math.pi)
+    # gz unavailable or the model unknown: fall back to what was given
+    assert tc.true_target("", (8.10, 5.40), 0.5) == ((8.10, 5.40), 0.5, "given")
+    assert tc.true_target(None, (1.0, 2.0), 0.0)[2] == "given"
+
+
+def test_truth_line_with_target_source_still_parses():
+    line = ("TRUTH obj_laptop_0: gap 0.002 m, bearing 1.9 deg, PASS (Gazebo pose 7.916 5.250 "
+            "0.155; target 8.150 5.450 3.142 from gazebo)")
+    assert tc.parse_truth(line) == ("obj_laptop_0", 0.002, 1.9, True)
+
+
 def test_box_footprint_uses_its_orientation():
     spec = {"shape": "box", "size": [0.4, 0.1, 0.1]}
     # Point 0.3 m along +y from the center: 0.25 m from the long side if the box lies along x,

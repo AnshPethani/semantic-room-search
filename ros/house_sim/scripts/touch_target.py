@@ -39,7 +39,7 @@ from rclpy.time import Time
 from ros_gz_interfaces.msg import Contacts
 from sensor_msgs.msg import Image
 from tf2_ros import Buffer, TransformListener
-from touch_check import parse_gz_pose, touch_ok, true_touch
+from touch_check import parse_gz_pose, touch_ok, true_target, true_touch
 from touch_logic import (
     ServoParams,
     back_off_step,
@@ -252,21 +252,25 @@ def main():
           f"estimate moved {shift:.3f} m from the AMCL-based start", flush=True)
 
     if args.truth:  # before the back-off, while the robot is still at the target
-        try:
-            out = subprocess.run(["gz", "model", "-m", ROBOT_MODEL, "-p"], capture_output=True,
-                                 text=True, timeout=30).stdout
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            out = ""
-            print(f"    truth check: gz failed ({exc})", flush=True)
-        true_pose = parse_gz_pose(out)
+        def gz_pose_text(model):
+            try:
+                return subprocess.run(["gz", "model", "-m", model, "-p"], capture_output=True,
+                                      text=True, timeout=30).stdout
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                print(f"    truth check: gz failed for {model} ({exc})", flush=True)
+                return ""
+
+        true_pose = parse_gz_pose(gz_pose_text(ROBOT_MODEL))
+        # The target's real pose too (D-176): with --position the given xy is a detection.
+        t_xy, t_yaw, t_src = true_target(gz_pose_text(args.name), txy, target["yaw"])
         if true_pose is None:
             print(f"TRUTH {args.name}: no Gazebo pose", flush=True)
         else:
-            tgap, tbear = true_touch(true_pose, txy, catalog["classes"][target["label"]],
-                                     target["yaw"])
+            tgap, tbear = true_touch(true_pose, t_xy, catalog["classes"][target["label"]], t_yaw)
             print(f"TRUTH {args.name}: gap {tgap:.3f} m, bearing {math.degrees(tbear):.1f} deg, "
                   f"{'PASS' if touch_ok(tgap, tbear) else 'FAIL'} (Gazebo pose "
-                  f"{true_pose[0]:.3f} {true_pose[1]:.3f} {true_pose[2]:.3f})", flush=True)
+                  f"{true_pose[0]:.3f} {true_pose[1]:.3f} {true_pose[2]:.3f}; target "
+                  f"{t_xy[0]:.3f} {t_xy[1]:.3f} {t_yaw:.3f} from {t_src})", flush=True)
 
     # 3. Back off, so the robot is out of the target's lethal costmap zone for the next goal.
     if not args.no_back_off and gap(pose, est, radius) < params.back_off_gap:
