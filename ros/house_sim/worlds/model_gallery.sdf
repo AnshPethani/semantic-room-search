@@ -1,0 +1,122 @@
+<?xml version="1.0"?>
+<!-- Model gallery (D-170): candidate realistic Gazebo Fuel models for the 12 target classes, in
+     rows, to check by eye (looks, size, textures) before any of them replaces a placeholder in
+     objects/catalog.yaml. Not used by the house world or the experiments.
+
+     Open with:  gz sim model_gallery.sdf   (needs internet the first time; Fuel caches the
+     models in ~/.gz/fuel). Front row y = 0: first-choice model per class, x = 0, 0.6, 1.2 ...
+     in the order below. Back row y = 0.8: alternatives. Apple and remote: no Fuel model found
+     (searched 2026-11-29), so they have no entry and keep their placeholder shapes.
+     Gambit/Mustard Bottle was removed: its download names an SDF file it does not contain.
+     Model names: gallery_<label>_<k>, spaces in the label as underscores, k = 0 first choice. -->
+<sdf version="1.8">
+  <world name="model_gallery">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.75 0.8 0.85 1</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material><ambient>0.6 0.6 0.6 1</ambient><diffuse>0.6 0.6 0.6 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Front row: first choice per class -->
+    <include>
+      <name>gallery_banana_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/mjcarroll/models/Banana for Scale</uri>
+      <pose>0.0 0 0.03 0 1.5708 0</pose>  <!-- the model stands upright: lay it down -->
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_orange_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/Gambit/models/Orange</uri>
+      <pose>0.6 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_sandwich_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/SANDWICH_MEAL</uri>
+      <pose>1.2 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_bottle_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/iche033/models/Water Bottle</uri>
+      <pose>1.8 0 0.12 1.5708 0 0</pose>  <!-- the model lies along y with its origin in the
+           middle: stand it up (if the cap ends up at the bottom, the roll must be -1.5708) -->
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_cup_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/ACE_Coffee_Mug_Kristen_16_oz_cup</uri>
+      <pose>2.4 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_bowl_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/Threshold_Porcelain_Serving_Bowl_Coupe_White</uri>
+      <pose>3.0 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_book_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/Eat_to_Live_The_Amazing_NutrientRich_Program_for_Fast_and_Sustained_Weight_Loss_Revised_Edition_Book</uri>
+      <pose>3.6 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_laptop_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/Travel_Mate_P_series_Notebook</uri>
+      <pose>4.2 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_cell_phone_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Samsung J8 Black</uri>
+      <pose>4.8 0 0.005 -1.5708 0 0</pose>  <!-- the model stands upright: lay it down -->
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_teddy_bear_0</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/Lovable_Huggable_Cuddly_Boutique_Teddy_Bear_Beige</uri>
+      <pose>5.4 0 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+
+    <!-- Back row: alternatives (same x as their class in the front row) -->
+    <include>
+      <name>gallery_cup_1</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/Cole_Hardware_Mug_Classic_Blue</uri>
+      <pose>2.4 0.8 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+    <include>
+      <name>gallery_bowl_1</name>
+      <uri>https://fuel.gazebosim.org/1.0/GoogleResearch/models/Room_Essentials_Bowl_Turquiose</uri>
+      <pose>3.0 0.8 0 0 0 0</pose>
+      <static>true</static>
+    </include>
+  </world>
+</sdf>

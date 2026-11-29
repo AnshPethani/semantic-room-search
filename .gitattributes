@@ -1,0 +1,4 @@
+# Python scripts are run from WSL and macOS too: a Windows line ending after the shebang
+# (#!/usr/bin/env python3\r) stops them from starting (D-174). Always check them out with LF.
+*.py text eol=lf
+*.sh text eol=lf

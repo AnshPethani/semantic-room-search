@@ -70,8 +70,28 @@ def test_catalog_classes_are_the_detector_vocabulary(catalog):
 
 def test_catalog_sizes_are_plausible(catalog):
     for label, spec in catalog["classes"].items():
-        assert 0.01 <= ho.height(spec) <= 0.4, label
-        assert 0.01 <= ho.footprint_radius(spec) <= 0.25, label
+        assert 0.005 <= ho.height(spec) <= 0.4, label  # the phone is 8 mm thick (D-173)
+        assert 0.01 <= ho.footprint_radius(spec) <= 0.3, label  # the open laptop: 0.25 m
+
+
+def test_fuel_visuals_are_the_measured_models(catalog):
+    # D-172/D-173: every class with a Fuel model uses the one model_sizes.py measured.
+    ms = _load("model_sizes")
+    with_visual = {label for label, spec in catalog["classes"].items() if "visual" in spec}
+    assert with_visual == set(ms.CHOSEN) == VOCABULARY - {"apple", "remote"}
+    for label in with_visual:
+        uri = catalog["classes"][label]["visual"]["uri"]
+        owner, name = uri.removeprefix(ho.FUEL_PREFIX + "1.0/").split("/models/")
+        assert (owner.lower(), name.lower()) == ms.CHOSEN[label], label
+
+
+def test_rejects_bad_visual(layout, demo, catalog):
+    for visual in ({"uri": "model://banana", "pose": [0] * 6},
+                   {"uri": ho.FUEL_PREFIX + "1.0/o/models/m", "pose": [0, 0, 0]}):
+        bad = copy.deepcopy(catalog)
+        bad["classes"]["banana"]["visual"] = visual
+        with pytest.raises(ho.ObjectError, match="visual"):
+            ho.place_objects(layout, bad, demo)
 
 
 # ----------------------------------------------------------------- demo scenario
@@ -102,13 +122,24 @@ def test_objects_rest_on_the_floor(placed, catalog):
 
 def test_object_sdf_is_a_static_model_with_one_collision(placed, catalog):
     for o in placed:
+        spec = catalog["classes"][o["label"]]
         model = ET.fromstring(o["sdf"]).find("model")
         assert model.get("name") == o["name"]
         assert model.find("static").text == "true"
         link = model.find("link")
-        assert len(link.findall("collision")) == 1 and len(link.findall("visual")) == 1
-        shape = catalog["classes"][o["label"]]["shape"]
-        assert link.find(f"collision/geometry/{shape}") is not None, o["name"]
+        assert len(link.findall("collision")) == 1
+        assert link.find(f"collision/geometry/{spec['shape']}") is not None, o["name"]
+        includes = model.findall("include")
+        if "visual" in spec:  # drawn as the nested Fuel model (D-173)
+            assert link.findall("visual") == [] and len(includes) == 1, o["name"]
+            assert includes[0].findtext("uri") == spec["visual"]["uri"]
+            assert includes[0].findtext("static") == "true"
+            pose = [float(v) for v in includes[0].findtext("pose").split()]
+            vx, vy, vz, *rpy = spec["visual"]["pose"]
+            # given from the floor; the model origin is the center, o["z"] above the floor
+            assert pose == pytest.approx([vx, vy, vz - o["z"], *rpy], abs=1e-4), o["name"]
+        else:
+            assert len(link.findall("visual")) == 1 and includes == [], o["name"]
 
 
 # ----------------------------------------------------------------- truth files (D-074)

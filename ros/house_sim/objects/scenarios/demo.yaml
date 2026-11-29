@@ -9,8 +9,9 @@ objects:
   - {label: bowl,       room: K,  xy: [4.5, 3.5],   yaw: 0.0}
   - {label: sandwich,   room: D,  xy: [5.7, 0.75],  yaw: 0.0}
   - {label: cup,        room: D,  xy: [8.2, 0.75],  yaw: 0.0}
-  - {label: laptop,     room: LR, xy: [8.2, 5.5],   yaw: 0.0}
+  - {label: laptop,     room: LR, xy: [8.15, 5.45], yaw: 3.1416}  # was [8.2, 5.5] (D-173);
+                                                                   # lid toward the approach (D-175)
   - {label: remote,     room: LR, xy: [4.0, 5.5],   yaw: 0.5}
   - {label: book,       room: B1, xy: [11.4, 8.4],  yaw: 0.3}
   - {label: cell phone, room: B1, xy: [4.0, 8.4],   yaw: 0.0}
-  - {label: teddy bear, room: B2, xy: [11.4, 0.6],  yaw: 0.0}
+  - {label: teddy bear, room: B2, xy: [11.35, 0.65], yaw: 0.0}  # was [11.4, 0.6] (D-173)

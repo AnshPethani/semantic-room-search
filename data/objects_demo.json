@@ -14,7 +14,7 @@
       ],
       "yaw": 0.0,
       "height": 0.04,
-      "radius": 0.0922
+      "radius": 0.1185
     },
     {
       "name": "obj_apple_0",
@@ -36,11 +36,11 @@
       "position": [
         0.6,
         3.5,
-        0.125
+        0.13
       ],
       "yaw": 0.0,
-      "height": 0.25,
-      "radius": 0.035
+      "height": 0.26,
+      "radius": 0.0545
     },
     {
       "name": "obj_orange_0",
@@ -49,11 +49,11 @@
       "position": [
         2.5,
         0.6,
-        0.04
+        0.036
       ],
       "yaw": 0.0,
-      "height": 0.08,
-      "radius": 0.04
+      "height": 0.072,
+      "radius": 0.036
     },
     {
       "name": "obj_bowl_0",
@@ -62,11 +62,11 @@
       "position": [
         4.5,
         3.5,
-        0.03
+        0.0415
       ],
       "yaw": 0.0,
-      "height": 0.06,
-      "radius": 0.08
+      "height": 0.083,
+      "radius": 0.079
     },
     {
       "name": "obj_sandwich_0",
@@ -75,11 +75,11 @@
       "position": [
         5.7,
         0.75,
-        0.025
+        0.0245
       ],
       "yaw": 0.0,
-      "height": 0.05,
-      "radius": 0.0849
+      "height": 0.049,
+      "radius": 0.0941
     },
     {
       "name": "obj_cup_0",
@@ -88,24 +88,24 @@
       "position": [
         8.2,
         0.75,
-        0.05
+        0.0675
       ],
       "yaw": 0.0,
-      "height": 0.1,
-      "radius": 0.045
+      "height": 0.135,
+      "radius": 0.0777
     },
     {
       "name": "obj_laptop_0",
       "label": "laptop",
       "room": "LR",
       "position": [
-        8.2,
-        5.5,
-        0.01
+        8.15,
+        5.45,
+        0.097
       ],
-      "yaw": 0.0,
-      "height": 0.02,
-      "radius": 0.2011
+      "yaw": 3.1416,
+      "height": 0.194,
+      "radius": 0.2508
     },
     {
       "name": "obj_remote_0",
@@ -127,11 +127,11 @@
       "position": [
         11.4,
         8.4,
-        0.02
+        0.105
       ],
       "yaw": 0.3,
-      "height": 0.04,
-      "radius": 0.125
+      "height": 0.21,
+      "radius": 0.075
     },
     {
       "name": "obj_cell_phone_0",
@@ -140,24 +140,24 @@
       "position": [
         4.0,
         8.4,
-        0.005
+        0.004
       ],
       "yaw": 0.0,
-      "height": 0.01,
-      "radius": 0.0839
+      "height": 0.008,
+      "radius": 0.0886
     },
     {
       "name": "obj_teddy_bear_0",
       "label": "teddy bear",
       "room": "B2",
       "position": [
-        11.4,
-        0.6,
-        0.12
+        11.35,
+        0.65,
+        0.062
       ],
       "yaw": 0.0,
-      "height": 0.24,
-      "radius": 0.12
+      "height": 0.124,
+      "radius": 0.2291
     }
   ]
 }

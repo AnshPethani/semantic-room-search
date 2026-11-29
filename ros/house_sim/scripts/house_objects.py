@@ -53,6 +53,9 @@ def load_yaml(path):
 
 
 # ---------------------------------------------------------------- shapes
+FUEL_PREFIX = "https://fuel.gazebosim.org/"
+
+
 def check_spec(label, spec):
     shape = spec.get("shape")
     needed = {"box": ("size",), "cylinder": ("radius", "length"), "sphere": ("radius",)}
@@ -61,6 +64,14 @@ def check_spec(label, spec):
     for key in needed[shape]:
         if key not in spec:
             raise ObjectError(f"class '{label}': {shape} needs '{key}'")
+    visual = spec.get("visual")
+    if visual is not None:
+        uri, pose = visual.get("uri"), visual.get("pose")
+        if not isinstance(uri, str) or not uri.startswith(FUEL_PREFIX) or "<" in uri:
+            raise ObjectError(f"class '{label}': visual uri must be a {FUEL_PREFIX} model")
+        if not (isinstance(pose, list) and len(pose) == 6
+                and all(isinstance(v, (int, float)) for v in pose)):
+            raise ObjectError(f"class '{label}': visual pose must be 6 numbers")
 
 
 def footprint_radius(spec):
@@ -87,25 +98,45 @@ def label_from_model_name(name):
 
 
 def object_sdf(name, spec):
+    """Static model `name`, origin at the object's center: the shape as its collision, drawn
+    either as the plain shape or, with a `visual` entry, as the nested Fuel model (D-173).
+    Bumper contacts with the nested model still start with `name::`."""
     if spec["shape"] == "box":
-        geom = "<box><size>{:.3f} {:.3f} {:.3f}</size></box>".format(*spec["size"])
+        geom = "<box><size>{:.4f} {:.4f} {:.4f}</size></box>".format(*spec["size"])
     elif spec["shape"] == "cylinder":
-        geom = (f"<cylinder><radius>{spec['radius']:.3f}</radius>"
-                f"<length>{spec['length']:.3f}</length></cylinder>")
+        geom = (f"<cylinder><radius>{spec['radius']:.4f}</radius>"
+                f"<length>{spec['length']:.4f}</length></cylinder>")
     else:
-        geom = f"<sphere><radius>{spec['radius']:.3f}</radius></sphere>"
-    r, g, b = spec["color"]
+        geom = f"<sphere><radius>{spec['radius']:.4f}</radius></sphere>"
+    visual = spec.get("visual")
+    if visual is None:
+        r, g, b = spec["color"]
+        drawn = f"""
+      <visual name="visual">
+        <geometry>{geom}</geometry>
+        <material><ambient>{r} {g} {b} 1</ambient><diffuse>{r} {g} {b} 1</diffuse></material>
+      </visual>"""
+        nested = ""
+    else:
+        # The visual pose is given from the floor below the center; the model origin is the
+        # center, half the height above the floor.
+        x, y, z, roll, pitch, yaw = visual["pose"]
+        pose = f"{x} {y} {round(z - height(spec) / 2, 4)} {roll} {pitch} {yaw}"
+        drawn = ""
+        nested = f"""
+    <include>
+      <uri>{visual["uri"]}</uri>
+      <name>visual_model</name>
+      <pose>{pose}</pose>
+      <static>true</static>
+    </include>"""
     return f"""<?xml version="1.0"?>
 <sdf version="1.8">
   <model name="{name}">
     <static>true</static>
     <link name="link">
-      <collision name="collision"><geometry>{geom}</geometry></collision>
-      <visual name="visual">
-        <geometry>{geom}</geometry>
-        <material><ambient>{r} {g} {b} 1</ambient><diffuse>{r} {g} {b} 1</diffuse></material>
-      </visual>
-    </link>
+      <collision name="collision"><geometry>{geom}</geometry></collision>{drawn}
+    </link>{nested}
   </model>
 </sdf>
 """

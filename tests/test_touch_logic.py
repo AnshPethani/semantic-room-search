@@ -142,7 +142,7 @@ def test_near_side_hidden_depths():
     assert tl.near_side_hidden_below(0.25, W, H) == 0.0   # bottle: taller than the camera
     catalog = ho.load_yaml(PKG / "objects" / "catalog.yaml")["classes"]
     assert tl.near_side_height(catalog["banana"]) == pytest.approx(0.04)
-    assert tl.near_side_height(catalog["bottle"]) == pytest.approx(0.25)
+    assert tl.near_side_height(catalog["bottle"]) == pytest.approx(0.26)  # measured (D-173)
     assert tl.near_side_height(catalog["apple"]) == pytest.approx(0.04)  # sphere: its middle
 
 

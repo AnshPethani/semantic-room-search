@@ -1,17 +1,75 @@
-# Target object classes (D-070). Keys are exact COCO class names (the detector vocabulary).
-# Placeholder shapes at about real size; realistic models come with the YOLO switch.
+# Target object classes (D-070, D-173). Keys are exact COCO class names (the detector vocabulary).
 #   shape: box (size [x, y, z]) | cylinder (radius, length) | sphere (radius)
-#   color: RGB 0-1 (distinct per class, for humans; the oracle detector ignores appearance)
+#     The shape is the object's collision and the geometry the code uses (placement checks,
+#     touch servo, Gazebo truth check, oracle truth file). Its sizes are the measured bounding
+#     box of the visual model (scripts/model_sizes.py, 2026-11-29; D-172).
+#   visual (optional): a realistic Gazebo Fuel model drawn instead of the plain shape.
+#     uri: the Fuel model; pose [x, y, z, roll, pitch, yaw] places it relative to the point on
+#     the floor below the object's center, so that it sits on the floor (checked by eye in
+#     worlds/model_gallery.sdf). Without a visual the plain shape is drawn in `color`.
+#   color: RGB 0-1 of the plain shape (apple and remote have no Fuel model, D-170).
 classes:
-  banana:     {shape: box,      size: [0.18, 0.04, 0.04],    color: [0.95, 0.85, 0.20]}
-  apple:      {shape: sphere,   radius: 0.04,                color: [0.80, 0.10, 0.10]}
-  orange:     {shape: sphere,   radius: 0.04,                color: [1.00, 0.55, 0.00]}
-  sandwich:   {shape: box,      size: [0.12, 0.12, 0.05],    color: [0.85, 0.70, 0.45]}
-  bottle:     {shape: cylinder, radius: 0.035, length: 0.25, color: [0.20, 0.50, 0.85]}
-  cup:        {shape: cylinder, radius: 0.045, length: 0.10, color: [0.95, 0.95, 0.95]}
-  bowl:       {shape: cylinder, radius: 0.08,  length: 0.06, color: [0.85, 0.85, 0.75]}
-  book:       {shape: box,      size: [0.20, 0.15, 0.04],    color: [0.55, 0.10, 0.15]}
-  laptop:     {shape: box,      size: [0.33, 0.23, 0.02],    color: [0.35, 0.35, 0.38]}
-  remote:     {shape: box,      size: [0.18, 0.05, 0.025],   color: [0.08, 0.08, 0.08]}
-  cell phone: {shape: box,      size: [0.15, 0.075, 0.01],   color: [0.10, 0.10, 0.15]}
-  teddy bear: {shape: sphere,   radius: 0.12,                color: [0.55, 0.35, 0.20]}
+  banana:
+    shape: box                        # read off the collision view (D-175): the mesh file
+    size: [0.21, 0.11, 0.04]          # itself is not measurable (rotations inside it); the
+    color: [0.95, 0.85, 0.20]         # box covers the curved banana
+    visual: {uri: "https://fuel.gazebosim.org/1.0/mjcarroll/models/Banana for Scale",
+             pose: [-0.125, 0, 0.03, 0, 1.5708, 0]}
+  apple: {shape: sphere, radius: 0.04, color: [0.80, 0.10, 0.10]}
+  orange:
+    shape: sphere
+    radius: 0.036
+    color: [1.00, 0.55, 0.00]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/Gambit/models/Orange",
+             pose: [0.007, 0.018, 0, 0, 0, 0]}
+  sandwich:
+    shape: box
+    size: [0.128, 0.138, 0.049]
+    color: [0.85, 0.70, 0.45]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/SANDWICH_MEAL",
+             pose: [0, 0, 0, 0, 0, 0]}
+  bottle:
+    shape: cylinder
+    radius: 0.0545
+    length: 0.26
+    color: [0.20, 0.50, 0.85]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/iche033/models/Water Bottle",
+             pose: [0, 0, 0.13, 1.5708, 0, 0]}
+  cup:
+    shape: box                        # the mug with its handle
+    size: [0.126, 0.091, 0.135]
+    color: [0.95, 0.95, 0.95]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/ACE_Coffee_Mug_Kristen_16_oz_cup",
+             pose: [0, 0.001, 0, 0, 0, 0]}
+  bowl:
+    shape: cylinder
+    radius: 0.079
+    length: 0.083
+    color: [0.85, 0.85, 0.75]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/Room_Essentials_Bowl_Turquiose",
+             pose: [0, 0, 0, 0, 0, 0]}
+  book:
+    shape: box                        # standing upright
+    size: [0.141, 0.051, 0.21]
+    color: [0.55, 0.10, 0.15]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/Eat_to_Live_The_Amazing_NutrientRich_Program_for_Fast_and_Sustained_Weight_Loss_Revised_Edition_Book",
+             pose: [0.0005, 0.0035, 0, 0, 0, 0]}
+  laptop:
+    shape: box                        # open, lid up
+    size: [0.333, 0.375, 0.194]
+    color: [0.35, 0.35, 0.38]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/Travel_Mate_P_series_Notebook",
+             pose: [0.001, 0, 0, 0, 0, 0]}
+  remote: {shape: box, size: [0.18, 0.05, 0.025], color: [0.08, 0.08, 0.08]}
+  cell phone:
+    shape: box
+    size: [0.076, 0.16, 0.008]
+    color: [0.10, 0.10, 0.15]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Samsung J8 Black",
+             pose: [0, 0, 0.005, -1.5708, 0, 0]}
+  teddy bear:
+    shape: box                        # lying on its back, as scanned
+    size: [0.269, 0.371, 0.124]
+    color: [0.55, 0.35, 0.20]
+    visual: {uri: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/Lovable_Huggable_Cuddly_Boutique_Teddy_Bear_Beige",
+             pose: [0.004, 0.0045, 0, 0, 0, 0]}

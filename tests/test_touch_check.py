@@ -46,18 +46,21 @@ def test_parse_gz_pose():
     assert tc.parse_gz_pose("Requesting state for world [house]...") is None
 
 
-def test_verified_banana_run_passes(catalog):
-    # Banana: box 0.18 x 0.04 at (0.6, 0.6), yaw 0. Its corner (0.69, 0.62) is dead ahead.
-    gap, bearing = tc.true_touch(tc.parse_gz_pose(GZ_BANANA), (0.6, 0.6), catalog["banana"], 0.0)
+def test_verified_banana_run_passes():
+    # Banana: box 0.18 x 0.04 at (0.6, 0.6), yaw 0, the placeholder of that run (the catalog
+    # banana is larger since D-175). Its corner (0.69, 0.62) is dead ahead.
+    old_banana = {"shape": "box", "size": [0.18, 0.04, 0.04]}
+    gap, bearing = tc.true_touch(tc.parse_gz_pose(GZ_BANANA), (0.6, 0.6), old_banana, 0.0)
     assert gap == pytest.approx(0.047, abs=0.003)
     assert abs(math.degrees(bearing)) < 2.0
     assert tc.touch_ok(gap, bearing)
 
 
-def test_verified_bottle_run_passes(catalog):
-    # Gazebo pose after the bottle run (2026-11-16); bottle: cylinder r 0.035 at (0.6, 3.5).
-    gap, bearing = tc.true_touch((0.839515, 3.504290, -3.120790), (0.6, 3.5),
-                                 catalog["bottle"], 0.0)
+def test_verified_bottle_run_passes():
+    # Gazebo pose after the bottle run (2026-11-16); bottle: cylinder r 0.035 at (0.6, 3.5),
+    # the placeholder of that time (the catalog bottle is larger since D-173).
+    old_bottle = {"shape": "cylinder", "radius": 0.035, "length": 0.25}
+    gap, bearing = tc.true_touch((0.839515, 3.504290, -3.120790), (0.6, 3.5), old_bottle, 0.0)
     assert gap == pytest.approx(0.136, abs=0.003)
     assert tc.touch_ok(gap, bearing)
 
