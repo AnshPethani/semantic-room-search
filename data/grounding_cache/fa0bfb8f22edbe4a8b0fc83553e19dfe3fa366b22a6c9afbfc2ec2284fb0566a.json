@@ -1,0 +1,21 @@
+{
+  "key": "fa0bfb8f22edbe4a8b0fc83553e19dfe3fa366b22a6c9afbfc2ec2284fb0566a",
+  "command": "I'm looking for the laptop",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084226.8042,
+  "result": {
+    "targets": [
+      "laptop"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.1,
+      "LR": 0.45,
+      "D": 0.05,
+      "B1": 0.2,
+      "B2": 0.15
+    },
+    "room_constraint": null,
+    "rationale": "Laptops are commonly used in the living room and bedrooms."
+  }
+}

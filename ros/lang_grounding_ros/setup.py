@@ -13,6 +13,8 @@ setup(
             "launch/ground_command.launch.py",
             "launch/oracle_detector.launch.py",
             "launch/task_manager.launch.py",
+            "launch/yolo_detector.launch.py",
+            "launch/yolo_vs_oracle.launch.py",
         ]),
     ],
     install_requires=["setuptools"],
@@ -26,6 +28,8 @@ setup(
             "ground_command_node = lang_grounding_ros.ground_command_node:main",
             "oracle_detector_node = lang_grounding_ros.oracle_detector_node:main",
             "task_manager_node = lang_grounding_ros.task_manager_node:main",
+            "yolo_detector_node = lang_grounding_ros.yolo_detector_node:main",
+            "yolo_vs_oracle_node = lang_grounding_ros.yolo_vs_oracle_node:main",
         ],
     },
 )

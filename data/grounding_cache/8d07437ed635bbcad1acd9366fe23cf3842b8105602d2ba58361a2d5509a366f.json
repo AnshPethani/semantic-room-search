@@ -1,0 +1,21 @@
+{
+  "key": "8d07437ed635bbcad1acd9366fe23cf3842b8105602d2ba58361a2d5509a366f",
+  "command": "go and find the sandwich",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084190.521023,
+  "result": {
+    "targets": [
+      "sandwich"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.6,
+      "LR": 0.15,
+      "D": 0.15,
+      "B1": 0.02,
+      "B2": 0.03
+    },
+    "room_constraint": null,
+    "rationale": "Sandwiches are typically prepared and kept in the kitchen or dining area."
+  }
+}

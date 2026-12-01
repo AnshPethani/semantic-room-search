@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 SOURCE = "oracle"
 DEFAULT_HFOV = 1.02974  # rad, the simulated camera (D-097)
 DEFAULT_ASPECT = 16 / 9
-DEFAULT_MAX_RANGE = 5.0  # m
+DEFAULT_MAX_RANGE = 3.0  # m; agreed with Kristika for E2/E3 (D-155)
 DEFAULT_MIN_RANGE = 0.3  # m
 DEFAULT_CONFIRM_TICKS = 3
 DEFAULT_REPUBLISH_HZ = 2.0
@@ -64,27 +64,37 @@ class CameraPose:
         """A camera that only turns about the vertical axis (yaw in rad, 0 = facing +x)."""
         return cls(x, y, z, 0.0, 0.0, math.sin(yaw / 2), math.cos(yaw / 2))
 
-    def to_camera(self, point: Sequence[float]) -> tuple[float, float, float]:
-        """A map-frame point expressed in the camera frame."""
+    def _rotation(self) -> tuple[float, ...]:
+        """Rotation matrix of the camera in the map frame, row by row (r00, r01, r02, r10, ...)."""
         norm = math.sqrt(self.qx**2 + self.qy**2 + self.qz**2 + self.qw**2)
         if norm == 0:
             raise ValueError("camera quaternion has zero length")
         qx, qy, qz, qw = (v / norm for v in (self.qx, self.qy, self.qz, self.qw))
-        d0, d1, d2 = point[0] - self.x, point[1] - self.y, point[2] - self.z
-        # Rotation matrix of the camera in the map frame; the point is rotated by its transpose.
-        r00 = 1 - 2 * (qy * qy + qz * qz)
-        r01 = 2 * (qx * qy - qz * qw)
-        r02 = 2 * (qx * qz + qy * qw)
-        r10 = 2 * (qx * qy + qz * qw)
-        r11 = 1 - 2 * (qx * qx + qz * qz)
-        r12 = 2 * (qy * qz - qx * qw)
-        r20 = 2 * (qx * qz - qy * qw)
-        r21 = 2 * (qy * qz + qx * qw)
-        r22 = 1 - 2 * (qx * qx + qy * qy)
         return (
-            r00 * d0 + r10 * d1 + r20 * d2,
-            r01 * d0 + r11 * d1 + r21 * d2,
-            r02 * d0 + r12 * d1 + r22 * d2,
+            1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw),
+            2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw),
+            2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy),
+        )
+
+    def to_camera(self, point: Sequence[float]) -> tuple[float, float, float]:
+        """A map-frame point expressed in the camera frame."""
+        r = self._rotation()
+        d0, d1, d2 = point[0] - self.x, point[1] - self.y, point[2] - self.z
+        # The point is rotated by the transpose of the camera's rotation matrix.
+        return (
+            r[0] * d0 + r[3] * d1 + r[6] * d2,
+            r[1] * d0 + r[4] * d1 + r[7] * d2,
+            r[2] * d0 + r[5] * d1 + r[8] * d2,
+        )
+
+    def to_map(self, point: Sequence[float]) -> tuple[float, float, float]:
+        """A camera-frame point expressed in the map frame (the inverse of `to_camera`)."""
+        r = self._rotation()
+        p0, p1, p2 = point[0], point[1], point[2]
+        return (
+            r[0] * p0 + r[1] * p1 + r[2] * p2 + self.x,
+            r[3] * p0 + r[4] * p1 + r[5] * p2 + self.y,
+            r[6] * p0 + r[7] * p1 + r[8] * p2 + self.z,
         )
 
 

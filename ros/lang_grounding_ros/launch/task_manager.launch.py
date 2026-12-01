@@ -53,6 +53,9 @@ def generate_launch_description():
             "no_target_rooms": ParameterValue(
                 LaunchConfiguration("no_target_rooms"), value_type=str),
             "confidence_threshold": number("confidence_threshold", float),
+            "detector": ParameterValue(LaunchConfiguration("detector"), value_type=str),
+            "detection_source": ParameterValue(
+                LaunchConfiguration("detection_source"), value_type=str),
             "spin_method": LaunchConfiguration("spin_method"),
             "objects_file": PythonExpression(
                 ["'", root, "/data/objects_", scenario, ".json'"]),
@@ -87,6 +90,10 @@ def generate_launch_description():
         DeclareLaunchArgument("no_target_rooms", default_value="E",
                               description="comma-separated rooms that are never searched"),
         DeclareLaunchArgument("confidence_threshold", default_value="0.5"),
+        DeclareLaunchArgument("detector", default_value="",
+                              description="oracle or yolo: recorded in the trial record"),
+        DeclareLaunchArgument("detection_source", default_value="",
+                              description="count only detections of this source (empty: any)"),
         DeclareLaunchArgument("spin_method", default_value="nav2", description="nav2 or cmd_vel"),
         node,
     ])

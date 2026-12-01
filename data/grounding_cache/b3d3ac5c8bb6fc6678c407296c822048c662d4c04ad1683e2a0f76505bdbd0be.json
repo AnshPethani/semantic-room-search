@@ -1,0 +1,21 @@
+{
+  "key": "b3d3ac5c8bb6fc6678c407296c822048c662d4c04ad1683e2a0f76505bdbd0be",
+  "command": "go and find the banana",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084220.8312829,
+  "result": {
+    "targets": [
+      "banana"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.55,
+      "LR": 0.2,
+      "D": 0.1,
+      "B1": 0.05,
+      "B2": 0.05
+    },
+    "room_constraint": null,
+    "rationale": "Bananas are food items typically found in the kitchen, with some chance of being carried to other living areas."
+  }
+}

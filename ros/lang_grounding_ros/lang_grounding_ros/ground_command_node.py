@@ -32,6 +32,7 @@ PARAMETERS = {
     "config_file": "",
     "env_file": "",           # empty: .env at the repository root
     "log_dir": "",            # empty: the log path in configs/grounding.json
+    "cache_dir": "",          # empty: the cache path in configs/grounding.json (D-193)
     "backend": "gemini",      # gemini, ollama or fake
     "timeout_s": 20.0,
 }
@@ -63,6 +64,7 @@ class GroundCommandNode(Node):
             config_file=params["config_file"],
             env_file=params["env_file"],
             log_dir=params["log_dir"],
+            cache_dir=params["cache_dir"],
             backend=params["backend"],
             timeout_s=float(params["timeout_s"]),
         )

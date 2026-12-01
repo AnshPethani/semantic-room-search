@@ -1,6 +1,6 @@
 # ROS 2 interfaces, the grounding service, the oracle detector and the task manager
 
-Packages under `ros/` (decisions D-128 to D-132, D-150 to D-155, D-160 to D-167 in
+Packages under `ros/` (decisions D-128 to D-132, D-150 to D-155, D-160 to D-167, D-170 to D-176 in
 [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md)):
 
 - `house_sim` (ament_cmake, Kristika's): the Gazebo world, Nav2, objects, clutter, the touch
@@ -110,6 +110,7 @@ ros2 service call /ground_command semantic_msgs/srv/GroundCommand "{command: 'fi
 | `log_dir` | `<repo>/logs` | `grounding.jsonl` is written here |
 | `timeout_s` | `20.0` | longest a call may take before the node answers `success: false` |
 | `backend` | `gemini` | `gemini`, `ollama` or `fake` (added, see D-129) |
+| `cache_dir` | empty: the config's `.cache/grounding` | grounding cache folder; the E2/E3 runner points it at the committed `data/grounding_cache/` (D-193) |
 
 An empty string selects the library's default for the file parameters. The launch arguments are
 `repo_root`, `backend` and `timeout_s`. The repository root is found from the launch file
@@ -153,22 +154,41 @@ frame, `confidence` 1.0 and `room_id` from `data/scene_graph.json`.
 | `objects_file` | `<repo>/data/objects_<scenario>.json` | ground truth (D-074); only labels in the vocabulary are used |
 | `scene_graph_file`, `vocabulary_file` | `<repo>/data/scene_graph.json`, `<repo>/configs/vocabulary.json` | room IDs; detector classes |
 | `map_file` | `<repo>/ros/house_sim/maps/house_map.yaml` | static map for line of sight; if unreadable, "same room only" and one warning |
-| `max_range`, `min_range` | 5.0, 0.3 | m, distance from the camera |
+| `max_range`, `min_range` | 3.0, 0.3 | m, distance from the camera; 3.0 is the agreed E2/E3 range (D-155) |
 | `hz` | 5.0 | detector ticks per second |
 | `noise_std`, `seed` | 0.0, 0 | m, optional gaussian noise on the published position (seeded) |
 | `hfov`, `camera_frame`, `tf_max_age_s` | 1.02974, `camera_rgb_frame`, 0.5 | extras: field of view (D-097), TF frame, oldest accepted TF |
 | `use_sim_time` | `true` | simulated time |
 
 Launch arguments: `scenario`, `repo_root`, `max_range`, `min_range`, `hz`, `noise_std`, `seed`,
-`use_sim_time`. The default `max_range` 5.0 m is open (D-155): Ansh proposes 3.0 m for E2 and E3
-(the viewpoint coverage range); say which value a run used. The TF warning printed before AMCL is
-initialized is expected: the `map` frame appears once the initial pose is set. Verified status:
-see the end of this document.
+`use_sim_time`. The default `max_range` is 3.0 m, the range agreed with Kristika for E2 and E3
+(D-155); it stays a parameter, so a run with another value (for example `max_range:=5.0`) should
+say so in its results. The TF warning printed before AMCL is initialized is expected: the `map`
+frame appears once the initial pose is set. Verified status: see the end of this document.
+
+## YOLO detector (`yolo_detector_node`, D-180 to D-187)
+
+**Result: NO-GO with off-the-shelf weights (spike of 2026-11-30, recall 0 of 4); E2 to E4 use the
+oracle detector, and the detector is a flag: `oracle` by default, `yolo` optional (D-187).** Launch
+one detector node at a time for a trial: `oracle_detector.launch.py` (default) or
+`yolo_detector.launch.py`; the trial record's `detection.source` says which one produced the
+qualifying detection. The YOLO node and its evaluator stay in the repository, working and
+documented, as a negative result.
+
+A camera-based replacement for the oracle: same topic (`/semantic/detections`), same message,
+`source: yolo`, same `room_id` logic and 3-frame confirmation. It needs the exported ONNX model,
+`/camera/image_raw`, `/camera/depth/image_raw`, `/camera/depth/camera_info` and TF. The spike
+evaluator `yolo_vs_oracle_node` scores it against the oracle. Export steps, run commands,
+parameters, the spike result and the list of what has not been verified: [YOLO.md](YOLO.md).
 
 ## Task manager (`task_manager_node`, D-160 to D-166)
 
 Runs one search trial and exits: command, `/ground_command`, room order (`room_order.py`), Nav2 to
-a viewpoint, a 360 degree turn, detections, then approach and touch (`touch_target.py`). Start
+a viewpoint, a 360 degree turn, detections, then approach and touch (`touch_target.py`; with
+`touch_truth` the touch is checked against the real robot and target poses read from Gazebo,
+D-176, not against the scenario file). A failed grounding call is a failed trial (result `error`,
+D-008). Rooms in `no_target_rooms` (E) are never searched; the trial runner must also never place
+a target there (D-161). Start
 `trial.launch.py` (world, Nav2, objects, clutter), `ground_command.launch.py` and
 `oracle_detector.launch.py` first. The harness calls it once per trial:
 
@@ -178,12 +198,16 @@ ros2 run lang_grounding_ros task_manager_node --ros-args \
 ros2 launch lang_grounding_ros task_manager.launch.py command:="I'm thirsty" strategy:=nearest
 ```
 
+For many trials, unattended, use the E2/E3 runner (a fresh simulation per trial, retries, resume,
+shards, merge): [EXPERIMENTS.md](EXPERIMENTS.md).
+
 `PYTHONPATH` needs `<repo>/src` and `<repo>/ros/house_sim/scripts` (`room_order.py` is not
 installed by `house_sim`; the launch file sets both, `ros2 run` needs you to export them).
 Parameters (all but `command` have defaults): `strategy` (ours, nearest, sweep, oracle),
 `scenario`, `trial_id`, `seed` (recorded only), `timeout_s` (600, simulated), `wall_timeout_s`
 (1800), `output_dir` (`<repo>/results/trials`), `no_target_rooms` (comma-separated, default `E`),
-`confidence_threshold` (0.5), `ground_timeout_s`, `goto_timeout_s`, `spin_timeout_s`,
+`confidence_threshold` (0.5), `detector` (`oracle` or `yolo`, recorded in the trial record) and
+`detection_source` (only detections with this `source` count; empty: any, D-187), `ground_timeout_s`, `goto_timeout_s`, `spin_timeout_s`,
 `spin_method` (`nav2` or `cmd_vel`), `touch_truth` (true), `touch_*_timeout_s`, `objects_file`,
 `scene_graph_file`, `vocabulary_file`, `startup_timeout_s`.
 
@@ -194,9 +218,10 @@ Result values: `found_touched`, `found_touch_failed`, `not_found`, `timeout`, `e
 0 for the first four, 1 for `error` (the record is still written), 2 for bad inputs or when
 TF, Nav2 or `/ground_command` are missing.
 
-The new `--position`, `--label` and `--yaw` options of `touch_target.py` (D-164) are a change to
-Kristika's file and need her review. The loop itself (`trial.py`) is tested with a fake robot in
-`tests/test_task_manager.py`.
+The `--position`, `--label` and `--yaw` options of `touch_target.py` (D-164) are our change to
+Kristika's file; she has accepted it. With `--truth` the script reads the target's pose from
+Gazebo (D-176) when it can, and the TRUTH line says whether it came from `gazebo` or was `given`.
+The loop itself (`trial.py`) is tested with a fake robot in `tests/test_task_manager.py`.
 
 ## Verification status (2026-11-26)
 
@@ -227,4 +252,7 @@ Not exercised yet (listed as unverified in the decisions):
   timeouts; the end states `found_touch_failed`, `not_found` and `timeout`; the exit codes; the
   `cmd_vel` turn and the repeat after a failed Nav2 spin; a skipped viewpoint; a collision with
   clutter; multi-target commands; `ros2 run` without the launch file.
-- YOLO: blocked on realistic object models (D-167).
+- YOLO: 10 of the 12 classes have realistic Fuel models (D-170); apple and remote are still plain
+  shapes. The YOLO spike was run and was NO-GO (D-187, YOLO.md); E2 to E4 use the oracle.
+- The runs above were made with the plain shapes; the trials have not been repeated on the
+  realistic models (D-170 to D-176).

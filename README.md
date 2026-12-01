@@ -41,11 +41,27 @@ parameters and what has and has not been exercised).
 
 The same package also has the oracle detector (`oracle_detector_node`, `/semantic/detections`):
 a perfect-camera stand-in for YOLO that reads `data/objects_<scenario>.json`. Its logic is
-`src/lang_grounding/oracle_detector.py` (no ROS); see the same document.
+`src/lang_grounding/oracle_detector.py` (no ROS); see the same document. Its `max_range`
+parameter defaults to 3.0 m, the range agreed for E2 and E3 (D-155).
+
+`yolo_detector_node` is the camera-based alternative to the oracle (same topic and message,
+`source: yolo`; YOLOv8n exported once to ONNX outside ROS), and `yolo_vs_oracle_node` scores it
+against the oracle (recall, false positives, position error, go/no-go). The spike was run and was
+**NO-GO with off-the-shelf weights** (recall 0 of 4), so the experiments use the oracle: the
+detector is a flag, `oracle` by default, `yolo` optional. Both nodes stay documented and working;
+result, export and run steps and suggested report wording are in [docs/YOLO.md](docs/YOLO.md).
 
 `task_manager_node` runs one search trial per call (grounding, room order, Nav2 to viewpoints,
 turns, detections, touch) and appends a record to `results/trials/trials.jsonl`; its loop is
 `ros/lang_grounding_ros/lang_grounding_ros/trial.py` (no ROS, tested with a fake robot).
+
+## E2/E3 experiments
+
+`python -m lang_grounding.e23_run` makes the experiment plan (`plan`), grounds its commands once
+with the model so the other machine needs no key (`warm-cache`), runs the trials unattended, one
+fresh headless simulation each, resumable and splittable between machines (`run --shard 1/2`),
+and combines the results (`merge`). Written but not yet run; commands for the Mac and for WSL,
+expected times and troubleshooting are in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 
 ## Tests and lint
 

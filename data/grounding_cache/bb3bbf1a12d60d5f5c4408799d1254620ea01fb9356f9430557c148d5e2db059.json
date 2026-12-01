@@ -1,0 +1,21 @@
+{
+  "key": "bb3bbf1a12d60d5f5c4408799d1254620ea01fb9356f9430557c148d5e2db059",
+  "command": "where is the cell phone?",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084208.748607,
+  "result": {
+    "targets": [
+      "cell phone"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.15,
+      "LR": 0.45,
+      "D": 0.05,
+      "B1": 0.15,
+      "B2": 0.15
+    },
+    "room_constraint": null,
+    "rationale": "Cell phones are most commonly found in living rooms and bedrooms where people relax."
+  }
+}

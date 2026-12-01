@@ -17,6 +17,7 @@ import pytest
 from lang_grounding.grounding_output import load_vocabulary
 from lang_grounding.oracle_detector import (
     DEFAULT_HFOV,
+    DEFAULT_MAX_RANGE,
     CameraPose,
     ObjectsFileError,
     OccupancyGrid,
@@ -70,10 +71,11 @@ def test_in_view_front_behind_fov_and_range():
     assert not in_view(cam, (-2, 0, 0.1))  # behind
     assert not in_view(cam, (2, 2, 0.1))  # 45 degrees to the side; half the hfov is 29.5
     assert not in_view(cam, (2, 0, 1.5))  # 35 degrees up; half the vfov is about 17.6
-    assert not in_view(cam, (6, 0, 0.1))  # beyond max_range 5
+    assert DEFAULT_MAX_RANGE == 3.0  # agreed for E2/E3 (D-155)
+    assert not in_view(cam, (3.1, 0, 0.1))  # beyond the default max_range 3
     assert not in_view(cam, (0.2, 0, 0.1))  # closer than min_range 0.3
-    assert in_view(cam, (4.9, 0, 0.1)) and in_view(cam, (0.35, 0, 0.1))
-    assert in_view(cam, (6, 0, 0.1), max_range=7.0)  # configurable
+    assert in_view(cam, (2.9, 0, 0.1)) and in_view(cam, (0.35, 0, 0.1))
+    assert in_view(cam, (4.9, 0, 0.1), max_range=5.0)  # still a parameter
     assert vertical_fov() == pytest.approx(2 * math.atan(math.tan(DEFAULT_HFOV / 2) * 9 / 16))
 
 
@@ -218,6 +220,7 @@ def test_real_house_map_orientation_and_lines_of_sight():
 def test_build_oracle_from_the_repository_files(tmp_path):
     setup = oracle.build_oracle(objects_file=str(DATA / "objects_demo.json"))
     assert setup.warnings == () and "map ray cast" in setup.summary
+    assert "range=0.3-3 m" in setup.summary  # the D-155 default
     assert len(setup.objects.objects) == 12
     ticks = [setup.detector.tick(FACING, i * 0.2) for i in range(3)]
     (det,) = ticks[2].detections  # only the banana is in front of this camera

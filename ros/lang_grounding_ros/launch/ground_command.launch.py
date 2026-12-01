@@ -42,6 +42,7 @@ def generate_launch_description():
             "env_file": PathJoinSubstitution([root, ".env"]),
             "log_dir": PathJoinSubstitution([root, "logs"]),
             "backend": LaunchConfiguration("backend"),
+            "cache_dir": ParameterValue(LaunchConfiguration("cache_dir"), value_type=str),
             "timeout_s": ParameterValue(LaunchConfiguration("timeout_s"), value_type=float),
         }],
         additional_env={
@@ -57,6 +58,8 @@ def generate_launch_description():
                               description="root of the semantic-room-search repository"),
         DeclareLaunchArgument("backend", default_value="gemini",
                               description="gemini, ollama or fake"),
+        DeclareLaunchArgument("cache_dir", default_value="",
+                              description="grounding cache folder (empty: the config's)"),
         DeclareLaunchArgument("timeout_s", default_value="20.0",
                               description="seconds before a call is answered with a timeout"),
         node,

@@ -1,0 +1,21 @@
+{
+  "key": "f3d40683cdfe2b4b87066830bd7ecb16cc989d3783bd8eca9b7cba6ff42989f0",
+  "command": "where is the apple?",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084238.751054,
+  "result": {
+    "targets": [
+      "apple"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.5,
+      "LR": 0.2,
+      "D": 0.15,
+      "B1": 0.05,
+      "B2": 0.05
+    },
+    "room_constraint": null,
+    "rationale": "Apples are typically found in the kitchen or dining area where food is kept and eaten."
+  }
+}

@@ -34,7 +34,7 @@ PARAMETERS = {
     "scene_graph_file": "",     # empty: <repo>/data/scene_graph.json
     "vocabulary_file": "",      # empty: <repo>/configs/vocabulary.json
     "map_file": "",             # empty: <repo>/ros/house_sim/maps/house_map.yaml
-    "max_range": 5.0,           # m
+    "max_range": 3.0,           # m, agreed for E2/E3 (D-155)
     "min_range": 0.3,           # m
     "hz": 5.0,                  # detector ticks per second
     "noise_std": 0.0,           # m, gaussian noise on the published position

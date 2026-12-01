@@ -1,0 +1,23 @@
+{
+  "key": "317b2b29b1bde43c1c16ff19e707e05fc864c4edbc30d72be2128bb37c7b7ac8",
+  "command": "I'm looking for the cup",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084196.584652,
+  "result": {
+    "targets": [
+      "cup",
+      "bottle",
+      "bowl"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.5,
+      "LR": 0.25,
+      "D": 0.15,
+      "B1": 0.02,
+      "B2": 0.03
+    },
+    "room_constraint": null,
+    "rationale": "Cups are most commonly found in the kitchen, living room, and dining area."
+  }
+}

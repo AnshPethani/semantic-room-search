@@ -211,6 +211,26 @@ def test_detection_rules_threshold_any_target_and_stale_detections():
     assert trial.true_room(("banana",), OBJECTS, ["D"]) is None
 
 
+def test_detector_field_and_the_detection_source_filter():
+    inbox = trial.DetectionInbox(source="oracle")
+    inbox.start(0.0)
+    inbox.add(replace(BANANA, source="yolo", arrival_s=1.0))  # a stray second detector
+    assert inbox.received == 0 and inbox.ignored == 1
+    inbox.add(replace(BANANA, arrival_s=2.0))
+    assert inbox.received == 1 and inbox.first_qualifying(("banana",), 0.5).source == "oracle"
+    anything = trial.DetectionInbox()  # the default accepts every source: behaviour unchanged
+    anything.start(0.0)
+    anything.add(replace(BANANA, source="yolo", arrival_s=1.0))
+    assert anything.received == 1 and anything.ignored == 0
+
+    rec = run_trial(FakeRobot(), detector="oracle", detection_source="oracle")
+    assert rec["detector"] == "oracle" and rec["detection_source"] == "oracle"
+    assert rec["detections_ignored"] == 0
+    assert run_trial(FakeRobot())["detector"] is None  # not stated
+    with pytest.raises(trial.TrialConfigError, match="detector"):
+        run_trial(FakeRobot(), detector="radar")
+
+
 # ----------------------------------------------------------------- the search loop
 
 def test_all_rooms_searched_without_success():

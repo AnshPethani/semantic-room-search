@@ -1,0 +1,47 @@
+{
+  "created_utc": "2026-12-01T00:17:23+00:00",
+  "backend": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "commands": {
+    "find the bowl": {
+      "source": "llm",
+      "latency_s": 1.28
+    },
+    "go and find the sandwich": {
+      "source": "llm",
+      "latency_s": 0.99
+    },
+    "I'm looking for the cup": {
+      "source": "llm",
+      "latency_s": 1.06
+    },
+    "can you bring me the remote": {
+      "source": "llm",
+      "latency_s": 0.97
+    },
+    "where is the cell phone?": {
+      "source": "llm",
+      "latency_s": 1.18
+    },
+    "find the orange": {
+      "source": "llm",
+      "latency_s": 1.04
+    },
+    "go and find the banana": {
+      "source": "llm",
+      "latency_s": 1.04
+    },
+    "I'm looking for the laptop": {
+      "source": "llm",
+      "latency_s": 0.97
+    },
+    "can you bring me the bottle": {
+      "source": "llm",
+      "latency_s": 1.01
+    },
+    "where is the apple?": {
+      "source": "llm",
+      "latency_s": 0.94
+    }
+  }
+}

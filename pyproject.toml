@@ -17,6 +17,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
     "pyyaml>=6",  # house_sim generator tests (D-056)
+    "numpy>=1.26",  # YOLO detector tests (D-180); ultralytics, used once to export, brings it too
 ]
 
 [tool.setuptools.packages.find]

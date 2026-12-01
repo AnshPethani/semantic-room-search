@@ -22,6 +22,18 @@ venv/
 logs/
 *.log
 
+# YOLO weights, exported once outside ROS (docs/YOLO.md); /models is the repository root only
+/models/
+*.pt
+*.onnx
+
+# E2/E3 runner: the per-trial logs are not committed, the trials.jsonl of each machine is
+results/e2_e3/*/trials/
+
+# Generated trial output (task manager default and test runs); results/e1 is E1 evidence and stays tracked
+results/trials/
+results/trials_test/
+
 # OS / editor
 .DS_Store
 .idea/

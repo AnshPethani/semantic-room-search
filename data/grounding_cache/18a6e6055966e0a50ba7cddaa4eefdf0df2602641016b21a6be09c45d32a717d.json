@@ -1,0 +1,21 @@
+{
+  "key": "18a6e6055966e0a50ba7cddaa4eefdf0df2602641016b21a6be09c45d32a717d",
+  "command": "can you bring me the remote",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084202.562795,
+  "result": {
+    "targets": [
+      "remote"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.05,
+      "LR": 0.7,
+      "D": 0.05,
+      "B1": 0.07,
+      "B2": 0.08
+    },
+    "room_constraint": null,
+    "rationale": "Remotes are typically found in the living room or bedrooms near seating areas."
+  }
+}

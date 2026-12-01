@@ -84,6 +84,8 @@ PARAMETERS = {
     "vocabulary_file": "",          # empty: <repo>/configs/vocabulary.json
     "no_target_rooms": "E",         # comma-separated room IDs that are never searched
     "confidence_threshold": 0.5,
+    "detector": "",                 # "oracle" or "yolo": recorded in the trial record
+    "detection_source": "",         # only detections with this source count; empty: any
     "ground_timeout_s": 25.0,       # real seconds for /ground_command
     "goto_timeout_s": 180.0,        # simulated seconds per viewpoint
     "spin_timeout_s": 60.0,
@@ -334,6 +336,7 @@ def main(args=None) -> int:
             wall_timeout_s=float(p["wall_timeout_s"]),
             no_target_rooms=tuple(r.strip() for r in p["no_target_rooms"].split(",") if r.strip()),
             confidence_threshold=float(p["confidence_threshold"]),
+            detector=str(p["detector"]), detection_source=str(p["detection_source"]),
             ground_timeout_s=float(p["ground_timeout_s"]),
             goto_timeout_s=float(p["goto_timeout_s"]), spin_timeout_s=float(p["spin_timeout_s"]),
             search_cost_per_viewpoint=float(p["search_cost_per_viewpoint"]) or None)
@@ -359,7 +362,8 @@ def main(args=None) -> int:
         tf_buffer = Buffer()
         tf_listener = TransformListener(tf_buffer, tf_node, spin_thread=True)
         robot = RosRobot(nav, tf_buffer, opts)
-        inbox, collisions, meter = DetectionInbox(), CollisionCounter(), PathLengthMeter()
+        inbox = DetectionInbox(source=cfg.detection_source)
+        collisions, meter = CollisionCounter(), PathLengthMeter()
 
         def on_detection(msg: Detection) -> None:
             inbox.add(Seen(msg.label, float(msg.confidence),

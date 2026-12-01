@@ -1,0 +1,48 @@
+{
+  "description": "E2/E3 experiment settings (D-190 to D-194). 'plan' decides what is run (change it and the plan file must be regenerated with 'plan'); 'run' only tunes how the runner behaves. E3 level 0 is not run separately: it reuses the E2 'ours' trials on the same placements (clutter 0 has no seed).",
+  "plan": {
+    "seed": 20261201,
+    "base_scenario": "demo",
+    "e2": {
+      "placements": 10,
+      "implausible": 2,
+      "strategies": ["ours", "nearest", "sweep", "oracle"]
+    },
+    "e3": {
+      "placements": 5,
+      "strategy": "ours",
+      "clutter_levels": [0, 5, 10],
+      "clutter_seeds": [1, 2]
+    },
+    "plausible_min_prior": 0.2,
+    "implausible_max_prior": 0.075,
+    "no_target_rooms": ["E"],
+    "timeout_s": 600.0,
+    "command_templates": [
+      "find the {n}",
+      "go and find the {n}",
+      "I'm looking for the {n}",
+      "can you bring me the {n}",
+      "where is the {n}?"
+    ]
+  },
+  "run": {
+    "retries": 1,
+    "oracle_max_range": 3.0,
+    "ros_domain_id": 77,
+    "sim_ready_timeout_s": 300.0,
+    "models_timeout_s": 120.0,
+    "service_timeout_s": 90.0,
+    "poll_interval_s": 4.0,
+    "settle_s": 5.0,
+    "startup_timeout_s": 120.0,
+    "trial_wall_timeout_s": 2400.0,
+    "log_keep_lines": 20000,
+    "leftover_patterns": [
+      "gz sim", "gz-sim", "gzserver", "gzclient", "ruby.*gz", "parameter_bridge",
+      "image_bridge", "ros_gz_sim", "robot_state_publisher", "nav2_", "component_container",
+      "lifecycle_manager", "ros2 launch", "ros2 run", "touch_target", "oracle_detector_node",
+      "yolo_detector_node", "task_manager_node", "ground_command_node", "rviz2"
+    ]
+  }
+}

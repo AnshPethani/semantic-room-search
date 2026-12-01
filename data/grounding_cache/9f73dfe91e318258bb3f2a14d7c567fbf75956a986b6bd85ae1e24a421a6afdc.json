@@ -1,0 +1,21 @@
+{
+  "key": "9f73dfe91e318258bb3f2a14d7c567fbf75956a986b6bd85ae1e24a421a6afdc",
+  "command": "find the orange",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084214.7906299,
+  "result": {
+    "targets": [
+      "orange"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.55,
+      "LR": 0.2,
+      "D": 0.15,
+      "B1": 0.02,
+      "B2": 0.03
+    },
+    "room_constraint": null,
+    "rationale": "Oranges are most commonly found in the kitchen or dining area where food is kept and eaten."
+  }
+}

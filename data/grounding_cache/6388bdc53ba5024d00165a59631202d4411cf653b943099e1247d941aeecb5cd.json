@@ -1,0 +1,21 @@
+{
+  "key": "6388bdc53ba5024d00165a59631202d4411cf653b943099e1247d941aeecb5cd",
+  "command": "find the bowl",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796084184.521415,
+  "result": {
+    "targets": [
+      "bowl"
+    ],
+    "room_prior": {
+      "E": 0.02,
+      "K": 0.65,
+      "LR": 0.15,
+      "D": 0.12,
+      "B1": 0.03,
+      "B2": 0.03
+    },
+    "room_constraint": null,
+    "rationale": "Bowls are primarily stored and used in the kitchen, followed by dining and living areas."
+  }
+}

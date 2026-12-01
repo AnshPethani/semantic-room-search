@@ -1,0 +1,1435 @@
+{
+  "version": 1,
+  "seed": 20261201,
+  "config_hash": "32d890880b850b0b",
+  "config": {
+    "seed": 20261201,
+    "base_scenario": "demo",
+    "e2": {
+      "placements": 10,
+      "implausible": 2,
+      "strategies": [
+        "ours",
+        "nearest",
+        "sweep",
+        "oracle"
+      ]
+    },
+    "e3": {
+      "placements": 5,
+      "strategy": "ours",
+      "clutter_levels": [
+        0,
+        5,
+        10
+      ],
+      "clutter_seeds": [
+        1,
+        2
+      ]
+    },
+    "plausible_min_prior": 0.2,
+    "implausible_max_prior": 0.075,
+    "no_target_rooms": [
+      "E"
+    ],
+    "timeout_s": 600.0,
+    "command_templates": [
+      "find the {n}",
+      "go and find the {n}",
+      "I'm looking for the {n}",
+      "can you bring me the {n}",
+      "where is the {n}?"
+    ]
+  },
+  "placements": [
+    {
+      "id": "p01",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "xy": [
+        3.05,
+        3.45
+      ],
+      "yaw": 0.0,
+      "command": "find the bowl",
+      "template": 0
+    },
+    {
+      "id": "p02",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "xy": [
+        1.86,
+        1.8
+      ],
+      "yaw": 0.0,
+      "command": "go and find the sandwich",
+      "template": 1
+    },
+    {
+      "id": "p03",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "xy": [
+        3.17,
+        0.73
+      ],
+      "yaw": 0.0,
+      "command": "I'm looking for the cup",
+      "template": 2
+    },
+    {
+      "id": "p04",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "xy": [
+        7.02,
+        3.33
+      ],
+      "yaw": 0.5,
+      "command": "can you bring me the remote",
+      "template": 3
+    },
+    {
+      "id": "p05",
+      "scenario": "e2_e3_p05",
+      "scenario_file": "results/plans/scenarios/e2_e3_p05.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p05.json",
+      "target": "cell phone",
+      "plausible": true,
+      "room": "B1",
+      "xy": [
+        5.13,
+        6.6
+      ],
+      "yaw": 0.0,
+      "command": "where is the cell phone?",
+      "template": 4
+    },
+    {
+      "id": "p06",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "xy": [
+        10.89,
+        5.27
+      ],
+      "yaw": 0.0,
+      "command": "find the orange",
+      "template": 0
+    },
+    {
+      "id": "p07",
+      "scenario": "e2_e3_p07",
+      "scenario_file": "results/plans/scenarios/e2_e3_p07.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p07.json",
+      "target": "banana",
+      "plausible": true,
+      "room": "D",
+      "xy": [
+        7.71,
+        0.86
+      ],
+      "yaw": 0.0,
+      "command": "go and find the banana",
+      "template": 1
+    },
+    {
+      "id": "p08",
+      "scenario": "e2_e3_p08",
+      "scenario_file": "results/plans/scenarios/e2_e3_p08.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p08.json",
+      "target": "laptop",
+      "plausible": true,
+      "room": "B2",
+      "xy": [
+        11.01,
+        1.45
+      ],
+      "yaw": 3.1416,
+      "command": "I'm looking for the laptop",
+      "template": 2
+    },
+    {
+      "id": "p09",
+      "scenario": "e2_e3_p09",
+      "scenario_file": "results/plans/scenarios/e2_e3_p09.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p09.json",
+      "target": "bottle",
+      "plausible": false,
+      "room": "B1",
+      "xy": [
+        4.84,
+        6.69
+      ],
+      "yaw": 0.0,
+      "command": "can you bring me the bottle",
+      "template": 3
+    },
+    {
+      "id": "p10",
+      "scenario": "e2_e3_p10",
+      "scenario_file": "results/plans/scenarios/e2_e3_p10.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p10.json",
+      "target": "apple",
+      "plausible": true,
+      "room": "K",
+      "xy": [
+        4.44,
+        1.32
+      ],
+      "yaw": 0.0,
+      "command": "where is the apple?",
+      "template": 4
+    }
+  ],
+  "e3": {
+    "placements": [
+      "p01",
+      "p02",
+      "p03",
+      "p04",
+      "p06"
+    ],
+    "strategy": "ours",
+    "clutter_levels": [
+      0,
+      5,
+      10
+    ],
+    "clutter_seeds": [
+      1,
+      2
+    ],
+    "level0_trial_ids": [
+      "e2_p01_ours",
+      "e2_p02_ours",
+      "e2_p03_ours",
+      "e2_p04_ours",
+      "e2_p06_ours"
+    ]
+  },
+  "trials": [
+    {
+      "trial_id": "e2_p01_ours",
+      "experiment": "e2",
+      "placement": "p01",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1449324912,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p01_nearest",
+      "experiment": "e2",
+      "placement": "p01",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1694796870,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p01_sweep",
+      "experiment": "e2",
+      "placement": "p01",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1502608173,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p01_oracle",
+      "experiment": "e2",
+      "placement": "p01",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1489501142,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p02_ours",
+      "experiment": "e2",
+      "placement": "p02",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 791552485,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p02_nearest",
+      "experiment": "e2",
+      "placement": "p02",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 793089697,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p02_sweep",
+      "experiment": "e2",
+      "placement": "p02",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1643634208,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p02_oracle",
+      "experiment": "e2",
+      "placement": "p02",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 494008140,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p03_ours",
+      "experiment": "e2",
+      "placement": "p03",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 879351044,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p03_nearest",
+      "experiment": "e2",
+      "placement": "p03",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 596009274,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p03_sweep",
+      "experiment": "e2",
+      "placement": "p03",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 933281018,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p03_oracle",
+      "experiment": "e2",
+      "placement": "p03",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 583163242,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p04_ours",
+      "experiment": "e2",
+      "placement": "p04",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 2015016941,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p04_nearest",
+      "experiment": "e2",
+      "placement": "p04",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 171983490,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p04_sweep",
+      "experiment": "e2",
+      "placement": "p04",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1936000188,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p04_oracle",
+      "experiment": "e2",
+      "placement": "p04",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1087160739,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p05_ours",
+      "experiment": "e2",
+      "placement": "p05",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 566014715,
+      "target": "cell phone",
+      "plausible": true,
+      "room": "B1",
+      "command": "where is the cell phone?",
+      "scenario": "e2_e3_p05",
+      "scenario_file": "results/plans/scenarios/e2_e3_p05.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p05.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p05_nearest",
+      "experiment": "e2",
+      "placement": "p05",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1930210226,
+      "target": "cell phone",
+      "plausible": true,
+      "room": "B1",
+      "command": "where is the cell phone?",
+      "scenario": "e2_e3_p05",
+      "scenario_file": "results/plans/scenarios/e2_e3_p05.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p05.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p05_sweep",
+      "experiment": "e2",
+      "placement": "p05",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 819280734,
+      "target": "cell phone",
+      "plausible": true,
+      "room": "B1",
+      "command": "where is the cell phone?",
+      "scenario": "e2_e3_p05",
+      "scenario_file": "results/plans/scenarios/e2_e3_p05.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p05.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p05_oracle",
+      "experiment": "e2",
+      "placement": "p05",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 413251960,
+      "target": "cell phone",
+      "plausible": true,
+      "room": "B1",
+      "command": "where is the cell phone?",
+      "scenario": "e2_e3_p05",
+      "scenario_file": "results/plans/scenarios/e2_e3_p05.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p05.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p06_ours",
+      "experiment": "e2",
+      "placement": "p06",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1899737589,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p06_nearest",
+      "experiment": "e2",
+      "placement": "p06",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1012516354,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p06_sweep",
+      "experiment": "e2",
+      "placement": "p06",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 506808312,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p06_oracle",
+      "experiment": "e2",
+      "placement": "p06",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1408666342,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p07_ours",
+      "experiment": "e2",
+      "placement": "p07",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 239147930,
+      "target": "banana",
+      "plausible": true,
+      "room": "D",
+      "command": "go and find the banana",
+      "scenario": "e2_e3_p07",
+      "scenario_file": "results/plans/scenarios/e2_e3_p07.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p07.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p07_nearest",
+      "experiment": "e2",
+      "placement": "p07",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 2097536033,
+      "target": "banana",
+      "plausible": true,
+      "room": "D",
+      "command": "go and find the banana",
+      "scenario": "e2_e3_p07",
+      "scenario_file": "results/plans/scenarios/e2_e3_p07.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p07.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p07_sweep",
+      "experiment": "e2",
+      "placement": "p07",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 730631702,
+      "target": "banana",
+      "plausible": true,
+      "room": "D",
+      "command": "go and find the banana",
+      "scenario": "e2_e3_p07",
+      "scenario_file": "results/plans/scenarios/e2_e3_p07.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p07.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p07_oracle",
+      "experiment": "e2",
+      "placement": "p07",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 95484472,
+      "target": "banana",
+      "plausible": true,
+      "room": "D",
+      "command": "go and find the banana",
+      "scenario": "e2_e3_p07",
+      "scenario_file": "results/plans/scenarios/e2_e3_p07.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p07.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p08_ours",
+      "experiment": "e2",
+      "placement": "p08",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1273553423,
+      "target": "laptop",
+      "plausible": true,
+      "room": "B2",
+      "command": "I'm looking for the laptop",
+      "scenario": "e2_e3_p08",
+      "scenario_file": "results/plans/scenarios/e2_e3_p08.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p08.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p08_nearest",
+      "experiment": "e2",
+      "placement": "p08",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1630683368,
+      "target": "laptop",
+      "plausible": true,
+      "room": "B2",
+      "command": "I'm looking for the laptop",
+      "scenario": "e2_e3_p08",
+      "scenario_file": "results/plans/scenarios/e2_e3_p08.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p08.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p08_sweep",
+      "experiment": "e2",
+      "placement": "p08",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 2084505746,
+      "target": "laptop",
+      "plausible": true,
+      "room": "B2",
+      "command": "I'm looking for the laptop",
+      "scenario": "e2_e3_p08",
+      "scenario_file": "results/plans/scenarios/e2_e3_p08.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p08.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p08_oracle",
+      "experiment": "e2",
+      "placement": "p08",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 2078966909,
+      "target": "laptop",
+      "plausible": true,
+      "room": "B2",
+      "command": "I'm looking for the laptop",
+      "scenario": "e2_e3_p08",
+      "scenario_file": "results/plans/scenarios/e2_e3_p08.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p08.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p09_ours",
+      "experiment": "e2",
+      "placement": "p09",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 347806922,
+      "target": "bottle",
+      "plausible": false,
+      "room": "B1",
+      "command": "can you bring me the bottle",
+      "scenario": "e2_e3_p09",
+      "scenario_file": "results/plans/scenarios/e2_e3_p09.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p09.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p09_nearest",
+      "experiment": "e2",
+      "placement": "p09",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 607431480,
+      "target": "bottle",
+      "plausible": false,
+      "room": "B1",
+      "command": "can you bring me the bottle",
+      "scenario": "e2_e3_p09",
+      "scenario_file": "results/plans/scenarios/e2_e3_p09.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p09.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p09_sweep",
+      "experiment": "e2",
+      "placement": "p09",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 269199438,
+      "target": "bottle",
+      "plausible": false,
+      "room": "B1",
+      "command": "can you bring me the bottle",
+      "scenario": "e2_e3_p09",
+      "scenario_file": "results/plans/scenarios/e2_e3_p09.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p09.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p09_oracle",
+      "experiment": "e2",
+      "placement": "p09",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1723867571,
+      "target": "bottle",
+      "plausible": false,
+      "room": "B1",
+      "command": "can you bring me the bottle",
+      "scenario": "e2_e3_p09",
+      "scenario_file": "results/plans/scenarios/e2_e3_p09.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p09.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p10_ours",
+      "experiment": "e2",
+      "placement": "p10",
+      "strategy": "ours",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1407926125,
+      "target": "apple",
+      "plausible": true,
+      "room": "K",
+      "command": "where is the apple?",
+      "scenario": "e2_e3_p10",
+      "scenario_file": "results/plans/scenarios/e2_e3_p10.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p10.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p10_nearest",
+      "experiment": "e2",
+      "placement": "p10",
+      "strategy": "nearest",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 933022959,
+      "target": "apple",
+      "plausible": true,
+      "room": "K",
+      "command": "where is the apple?",
+      "scenario": "e2_e3_p10",
+      "scenario_file": "results/plans/scenarios/e2_e3_p10.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p10.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p10_sweep",
+      "experiment": "e2",
+      "placement": "p10",
+      "strategy": "sweep",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1073219299,
+      "target": "apple",
+      "plausible": true,
+      "room": "K",
+      "command": "where is the apple?",
+      "scenario": "e2_e3_p10",
+      "scenario_file": "results/plans/scenarios/e2_e3_p10.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p10.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e2_p10_oracle",
+      "experiment": "e2",
+      "placement": "p10",
+      "strategy": "oracle",
+      "clutter_count": 0,
+      "clutter_seed": null,
+      "seed": 1612355661,
+      "target": "apple",
+      "plausible": true,
+      "room": "K",
+      "command": "where is the apple?",
+      "scenario": "e2_e3_p10",
+      "scenario_file": "results/plans/scenarios/e2_e3_p10.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p10.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s1_p01",
+      "experiment": "e3",
+      "placement": "p01",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 1,
+      "seed": 1267953953,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s1_p02",
+      "experiment": "e3",
+      "placement": "p02",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 1,
+      "seed": 1360129226,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s1_p03",
+      "experiment": "e3",
+      "placement": "p03",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 1,
+      "seed": 1434914716,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s1_p04",
+      "experiment": "e3",
+      "placement": "p04",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 1,
+      "seed": 982003820,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s1_p06",
+      "experiment": "e3",
+      "placement": "p06",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 1,
+      "seed": 1506171760,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s2_p01",
+      "experiment": "e3",
+      "placement": "p01",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 2,
+      "seed": 1502942351,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s2_p02",
+      "experiment": "e3",
+      "placement": "p02",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 2,
+      "seed": 678464447,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s2_p03",
+      "experiment": "e3",
+      "placement": "p03",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 2,
+      "seed": 999792554,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s2_p04",
+      "experiment": "e3",
+      "placement": "p04",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 2,
+      "seed": 128980888,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c5_s2_p06",
+      "experiment": "e3",
+      "placement": "p06",
+      "strategy": "ours",
+      "clutter_count": 5,
+      "clutter_seed": 2,
+      "seed": 1713849329,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s1_p01",
+      "experiment": "e3",
+      "placement": "p01",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 1,
+      "seed": 710710801,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s1_p02",
+      "experiment": "e3",
+      "placement": "p02",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 1,
+      "seed": 33547007,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s1_p03",
+      "experiment": "e3",
+      "placement": "p03",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 1,
+      "seed": 1430469282,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s1_p04",
+      "experiment": "e3",
+      "placement": "p04",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 1,
+      "seed": 991517615,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s1_p06",
+      "experiment": "e3",
+      "placement": "p06",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 1,
+      "seed": 456955778,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s2_p01",
+      "experiment": "e3",
+      "placement": "p01",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 2,
+      "seed": 452160845,
+      "target": "bowl",
+      "plausible": true,
+      "room": "K",
+      "command": "find the bowl",
+      "scenario": "e2_e3_p01",
+      "scenario_file": "results/plans/scenarios/e2_e3_p01.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p01.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s2_p02",
+      "experiment": "e3",
+      "placement": "p02",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 2,
+      "seed": 1539471798,
+      "target": "sandwich",
+      "plausible": true,
+      "room": "K",
+      "command": "go and find the sandwich",
+      "scenario": "e2_e3_p02",
+      "scenario_file": "results/plans/scenarios/e2_e3_p02.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p02.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s2_p03",
+      "experiment": "e3",
+      "placement": "p03",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 2,
+      "seed": 1874971400,
+      "target": "cup",
+      "plausible": true,
+      "room": "K",
+      "command": "I'm looking for the cup",
+      "scenario": "e2_e3_p03",
+      "scenario_file": "results/plans/scenarios/e2_e3_p03.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p03.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s2_p04",
+      "experiment": "e3",
+      "placement": "p04",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 2,
+      "seed": 1763402936,
+      "target": "remote",
+      "plausible": true,
+      "room": "LR",
+      "command": "can you bring me the remote",
+      "scenario": "e2_e3_p04",
+      "scenario_file": "results/plans/scenarios/e2_e3_p04.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p04.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    },
+    {
+      "trial_id": "e3_c10_s2_p06",
+      "experiment": "e3",
+      "placement": "p06",
+      "strategy": "ours",
+      "clutter_count": 10,
+      "clutter_seed": 2,
+      "seed": 441831891,
+      "target": "orange",
+      "plausible": false,
+      "room": "B2",
+      "command": "find the orange",
+      "scenario": "e2_e3_p06",
+      "scenario_file": "results/plans/scenarios/e2_e3_p06.yaml",
+      "objects_file": "results/plans/scenarios/objects_e2_e3_p06.json",
+      "timeout_s": 600.0,
+      "no_target_rooms": [
+        "E"
+      ]
+    }
+  ]
+}

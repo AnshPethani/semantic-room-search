@@ -34,6 +34,7 @@ EXIT_CODES = {FOUND_TOUCHED: 0, FOUND_TOUCH_FAILED: 0, NOT_FOUND: 0, TIMEOUT: 0,
 REACHED, FAILED, INTERRUPTED, TIMED_OUT = "reached", "failed", "interrupted", "timeout"
 
 DEFAULT_NO_TARGET_ROOMS = ("E",)
+DETECTORS = ("oracle", "yolo")  # the values of `source` in a Detection (D-005, D-150, D-180)
 COLLISION_HOLD_S = 0.3  # a model that keeps touching the robot is one collision, not many
 
 
@@ -59,6 +60,8 @@ class TrialConfig:
     spin_timeout_s: float = 60.0
     search_cost_per_viewpoint: float | None = None  # None: the planner's default (D-141)
     match_max_dist: float = 0.5  # m, detection to object when identifying the touched model
+    detector: str = ""  # "oracle" or "yolo": recorded in the trial record; "" = not stated
+    detection_source: str = ""  # only detections with this source count; "" = any (D-187)
 
 
 @dataclass(frozen=True)
@@ -117,13 +120,19 @@ class Robot(Protocol):
 # --------------------------------------------------------------------------- bookkeeping
 
 class DetectionInbox:
-    """Detections received during the trial. Thread-safe: a ROS callback adds, the trial reads."""
+    """Detections received during the trial. Thread-safe: a ROS callback adds, the trial reads.
 
-    def __init__(self) -> None:
+    With `source` set, only detections of that source count; the others are only counted in
+    `ignored` (a stray second detector must never leak into a trial, D-187). The default, an
+    empty string, accepts every source."""
+
+    def __init__(self, source: str = "") -> None:
         self._lock = threading.Lock()
         self._items: list[Seen] = []
         self._start = -math.inf
+        self.source = source
         self.received = 0
+        self.ignored = 0  # detections of another source than `source`
 
     def start(self, sim_time: float) -> None:
         """Begin a trial: drop everything received so far (older detections are stale)."""
@@ -131,9 +140,13 @@ class DetectionInbox:
             self._items.clear()
             self._start = sim_time
             self.received = 0
+            self.ignored = 0
 
     def add(self, seen: Seen) -> None:
         with self._lock:
+            if self.source and seen.source != self.source:
+                self.ignored += 1
+                return
             if seen.arrival_s >= self._start:
                 self._items.append(seen)
                 self.received += 1
@@ -363,6 +376,10 @@ class TrialRunner:
             raise TrialConfigError("command must not be empty")
         if cfg.timeout_s <= 0 or cfg.wall_timeout_s <= 0:
             raise TrialConfigError("timeouts must be positive")
+        for name, value in (("detector", cfg.detector), ("detection_source", cfg.detection_source)):
+            if value and value not in DETECTORS:
+                raise TrialConfigError(
+                    f"{name} must be empty or one of {DETECTORS}, got {value!r}")
         self.cfg = cfg
         self.all_rooms = list(rooms)
         self.rooms = candidate_rooms(self.all_rooms, cfg.no_target_rooms)
@@ -408,6 +425,7 @@ class TrialRunner:
             "scenario": cfg.scenario, "seed": cfg.seed, "timeout_s": cfg.timeout_s,
             "no_target_rooms": list(cfg.no_target_rooms),
             "confidence_threshold": cfg.confidence_threshold,
+            "detector": cfg.detector or None, "detection_source": cfg.detection_source or None,
             "started_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "sim_start_s": round(self._t0, 3), "targets": [], "targets_source": "ground_command",
             "grounding": None, "prior": None, "room_order": [], "rooms_skipped": [],
@@ -430,6 +448,7 @@ class TrialRunner:
         rec["collisions"] = self.collisions.count
         rec["collision_models"] = [m for _, m in self.collisions.events]
         rec["detections_received"] = self.inbox.received
+        rec["detections_ignored"] = self.inbox.ignored  # of another source than detection_source
         rec["spin_method"] = self.robot.spin_method  # may have changed if the Nav2 spin failed
         sources = sorted(self._sources)
         rec["travel_cost_source"] = sources[0] if len(sources) == 1 else (
