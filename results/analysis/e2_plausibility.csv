@@ -1,0 +1,9 @@
+strategy,placements,n,found_k,touch_k,t_finish_median,path_median,collisions_total,flag
+ours,plausible,8,8,7,48.3485,8.003499999999999,0,
+ours,implausible,2,2,2,267.483,33.799,0,small n
+nearest,plausible,8,8,6,76.482,11.9405,0,
+nearest,implausible,2,2,2,241.875,35.718,0,small n
+sweep,plausible,8,8,7,75.706,11.934000000000001,0,
+sweep,implausible,2,2,2,305.43600000000004,36.594500000000004,0,small n
+oracle,plausible,8,8,7,48.2595,8.0485,0,
+oracle,implausible,2,2,2,60.927499999999995,10.6995,0,small n

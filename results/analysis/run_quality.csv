@@ -1,0 +1,18 @@
+item,value
+trials (one row per trial id),60
+extra lines for the same trial id (dropped),0
+finished (a task outcome),60
+infrastructure failures,0
+trials with more than one attempt,0
+trials with detections_ignored > 0,0
+trials whose record has no detector field (older code),0
+touches without a Gazebo verdict,0
+"wall time per trial, median (s)",334.2
+"wall time per trial, max (s)",1681.9
+"wall time per trial, longest trial",e3_c10_s1_p03
+wall time of all trials (hours),8.322805555555556
+grounding source,cache: 60
+grounding mode,cache: 60
+detector,oracle: 60
+machine,Kristika: 60
+classes,"found_touched_correct: 54, found_touch_failed: 5, not_found: 1"

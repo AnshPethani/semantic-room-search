@@ -1,0 +1,7 @@
+trial_id,class,strategy,target,room,plausible,reason,touch_outcome,gap_m,bearing_deg,collisions,rooms_searched,rooms_reached
+e2_p05_ours,found_touch_failed,ours,cell phone,B1,True,touch:truth_fail,truth_fail,0.112,19.2,0,LR>B2>K>D>B1,"LR,B2,K,D,B1"
+e2_p05_nearest,found_touch_failed,nearest,cell phone,B1,True,touch:truth_fail,truth_fail,0.116,16.2,0,K>LR>D>B2>B1,"K,LR,D,B2,B1"
+e2_p05_sweep,found_touch_failed,sweep,cell phone,B1,True,touch:truth_fail,truth_fail,0.104,24.4,0,K>LR>D>B2>B1,"K,LR,D,B2,B1"
+e2_p05_oracle,found_touch_failed,oracle,cell phone,B1,True,touch:truth_fail,truth_fail,0.111,20.2,0,B1,B1
+e2_p08_nearest,found_touch_failed,nearest,laptop,B2,True,touch:truth_fail,truth_fail,0.031,-15.8,0,K>LR>D>B2,"K,LR,D"
+e3_c10_s1_p03,not_found,ours,cup,K,True,all_rooms_searched,,,,0,K>LR>D>B1>B2,"K,LR,D,B1,B2"

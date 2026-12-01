@@ -1,10 +1,11 @@
 # Running E2 and E3 (the trial runner)
 
-Decisions D-190 to D-194 in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md). Status: written on
-2026-11-30 **without running anything**: the plan, the result bookkeeping and the command
-building are covered by tests (`tests/test_e23_plan.py`, `tests/test_e23_run.py`); starting and
-stopping the simulation, the readiness checks and the leftover cleanup have never run. Expect to
-fix things on the first trial; section 7 lists what is unverified.
+Decisions D-190 to D-194 in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md). Status: **run on
+2026-12-01**: all 60 planned trials finished on WSL (Kristika's machine) and two ran on the Mac;
+section 9 has the measured numbers, section 7 what the runs verified and what is still unverified.
+The runner was written on 2026-11-30; D-190 to D-194 are Accepted as built, and Kristika has not
+reviewed them. The plan, the result bookkeeping and the command building are also covered by tests
+(`tests/test_e23_plan.py`, `tests/test_e23_run.py`).
 
 The runner is `python -m lang_grounding.e23_run` (code: `src/lang_grounding/e23_*.py`, settings:
 `configs/e2_e3.json`). It starts ROS only as processes, so it runs in the repository `.venv` on the
@@ -150,8 +151,11 @@ ROS is not sourced in that shell, pass `--launcher source:$HOME/ros2_ws/install/
 
 ## 5. Time
 
-Not measured: the numbers below are estimates; the first real trial replaces them (the runner
-prints the wall time per trial and the time left). Per trial: simulation start-up and Nav2 about
+**Measured (2026-12-01, 60 trials on WSL):** wall time per trial median 334 s (5.6 minutes), max
+1682 s (`e3_c10_s1_p03`), **8.32 hours in total**; on the Mac 87 s (`e2_p01_ours`) and 291 s
+(`e2_p06_sweep`) for the same trials that took 224 s and 881 s on WSL. The estimate made before the
+run follows; the measured median is inside it and the total is above it (the estimate was 4 to 8
+hours). Per trial: simulation start-up and Nav2 about
 1 to 2.5 minutes, spawning 20 to 30 s, grounding and detector 10 s, the trial itself (t001 took
 40 s and t002 92 s of simulated time; the limit is 600 s) one to ten minutes depending on the
 real-time factor, shutdown about 15 s: **about 4 to 8 minutes per trial, 15 at worst** (a trial
@@ -185,9 +189,23 @@ infrastructure reasons costs two attempts.
   prints the coverage table at any time (planned, finished, infrastructure failures, missing, and
   `found_touched` over finished trials).
 
-## 7. Not verified (needs a run)
+## 7. What the runs verified, and what is still unverified
 
-Everything that starts a process: the launcher on both machines (`pixi run bash -c ...`,
+**Exercised by the real runs (60 trials on WSL, 2 on the Mac):** the runner on both machines (the
+result lines do not record which launcher kind was used), the headless simulation with scenario files and clutter,
+the readiness checks, the grounding service on the committed cache (all 60 trials report source
+`cache`), the oracle detector with `detection_source` (0 ignored detections), the task manager
+exit codes and records, the result lines, and the analysis of the file.
+
+**Not exercised (no real data): the retry after an infrastructure failure (0 infrastructure
+failures, 0 retried trials), Ctrl-C and resume, `--shard` and `merge` (the WSL run was the whole
+plan in plan order, the Mac ran two single trials), `--detector yolo` in a trial, and the `source:`
+launcher.** The leftover cleanup and the private DDS/Gazebo settings are part of every trial
+unless `--no-cleanup` was given; the result files do not show whether they were needed or
+whether that flag was used.
+
+The list below was written before the runs and is kept for reference. Everything that starts a
+process: the launcher on both machines (`pixi run bash -c ...`,
 `source:`), whether `gui:=false` gives a working headless simulation with camera sensors on the
 Mac, the readiness checks (`ros2 topic list --no-daemon`, `ros2 lifecycle get /bt_navigator`,
 `gz model --list`), stopping a process group cleanly (`ros2 launch` through `pixi run`), the
@@ -195,3 +213,55 @@ leftover cleanup patterns, the private DDS/Gazebo settings, parameter passing of
 through `-p command:=...`, and the time per trial. Also unverified: that the grounding node starts
 with a placeholder Gemini key when everything is cached, and that all ten commands pass the model's
 validator on the Mac (`warm-cache` says so).
+
+## 8. Analysis (tables, figures, summary)
+
+```
+pip install -e ".[analysis]"                 # matplotlib, for the figures only
+python -m lang_grounding.e23_analyze         # reads results/e2_e3/wsl/trials.jsonl
+python -m lang_grounding.e23_analyze --input results/e2_e3/wsl/trials.jsonl \
+    --mac results/e2_e3/Anshs-MacBook-Air/trials.jsonl --out results/analysis
+```
+
+It does not use `merge`: the input is the one folder with all 60 trials (the Mac file is only the
+cross-machine check of `e2_p01_ours` and `e2_p06_sweep`). It writes to `results/analysis/`:
+CSV files of every table, `tables.md` (all tables, for pasting into the report), `SUMMARY.md`
+(the measured numbers and the caveats generated from the data), and `fig_a_*`, `fig_b_*`,
+`fig_c_*` as PNG and SVG (without matplotlib the tables are still written).
+
+**Success is defined before anything is computed (D-190, D-195):** a trial is a *touch success*
+only if the Gazebo truth check passes **and** the touched model is the planted target (model name
+`obj_<target, spaces as underscores>_<k>`). Every trial gets one class: `found_touched_correct`,
+`touched_wrong_object` (the robot went for a model that is not the planted target),
+`found_touch_failed` (a target was detected, but the touch or its truth check failed, or no
+Gazebo verdict exists), `not_found`, `timeout`, `grounding_failed` (a failed trial, D-008; none
+expected) or `infra_failure` (not a task outcome; left out of every rate and shown separately).
+*Found* is reported on its own: the first detection is of the planted target class. Some
+commands ground to several targets (for example "I'm looking for the cup" gives cup, bottle,
+bowl); the analysis counts the trials with more than one target and the trials that touched a
+non-planted object, and computes tables 1, 3 and 4 a second time without placement p03 (its
+trials ground to three targets), side by side in `SUMMARY.md`. Rates come with 95% Wilson
+intervals. The tables: 1 E2 by strategy; 2 plausible against implausible placements (small n is
+flagged); 3 paired per placement (time and path length); 4 E3 by clutter level, seed and
+placement (level 0 = the reused E2 `ours` trials); 5 every trial that is not correct; 6 run
+quality (attempts, infrastructure failures, ignored detections, wall time, grounding sources).
+
+## 9. The measured run (2026-12-01), from `results/analysis/SUMMARY.md`
+
+- **60 of 60 trials finished on WSL (Kristika's machine), 0 infrastructure failures**, no trial
+  with a second attempt, oracle detector and grounding from the cache in all 60. Wall time per
+  trial: median 334 s, max 1682 s, **8.32 h in total**. The Mac ran two of the same trials: 87 s
+  and 291 s wall, path lengths 0.20 m and 0.83 m longer than on WSL, both
+  `found_touched_correct`.
+- **Classes:** 54 `found_touched_correct`, 5 `found_touch_failed`, 1 `not_found`. The five touch
+  failures are p05 (cell phone in B1) under all four strategies and p08 (laptop in B2) under
+  `nearest`; the `not_found` trial is `e3_c10_s1_p03` (clutter 10, seed 1, the longest trial).
+  E2: target found in 40 of 40 trials, touch success 35 of 40.
+- **Multi-target grounding.** The command for placement p03, "I'm looking for the cup", grounded to
+  `targets` = [cup, bottle, bowl] (cache answer of `gemini-3.5-flash-lite`). That affects 8 of
+  the 60 trials (4 in E2, 4 in E3). **No trial touched a non-planted object** (0
+  `touched_wrong_object`), so the success definition (section 8) was not affected, and the
+  analysis also reports tables 1, 3 and 4 without p03. The plan assumed single-target commands
+  (D-190); this phrasing was not one after grounding.
+- Interpretation, intervals, the sensitivity run and the caveats are in `results/analysis/`
+  (`SUMMARY.md`, `tables.md`, the figures); this section only records the run.

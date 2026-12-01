@@ -1,0 +1,5 @@
+trial_id,machine,class,found,t_detect,t_finish,path,collisions,wall_s,path_diff_m
+e2_p01_ours,wsl,found_touched_correct,True,25.502,39.602,7.253,0,224.2,
+e2_p01_ours,mac,found_touched_correct,True,26.799,41.238,7.452,0,86.6,0.19899999999999984
+e2_p06_sweep,wsl,found_touched_correct,True,218.4,238.0,27.992,0,881.1,
+e2_p06_sweep,mac,found_touched_correct,True,214.699,234.593,28.826,0,291.4,0.8339999999999996

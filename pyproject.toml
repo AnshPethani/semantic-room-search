@@ -20,6 +20,10 @@ dev = [
     "numpy>=1.26",  # YOLO detector tests (D-180); ultralytics, used once to export, brings it too
 ]
 
+analysis = [
+    "matplotlib>=3.8",  # the figures of lang_grounding.e23_analyze (D-195); tables work without
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

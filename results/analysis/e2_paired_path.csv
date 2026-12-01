@@ -1,0 +1,24 @@
+set,placement,target,room,plausible,ours,nearest,sweep,oracle
+all,p01,bowl,K,True,7.253,7.275,7.229,7.194
+all,p02,sandwich,K,True,5.618,5.62,5.621,5.617
+all,p03,cup,K,True,7.24,7.239,7.261,7.262
+all,p04,remote,LR,True,7.747,15.615,15.603,7.823
+all,p05,cell phone,B1,True,40.29,44.619,47.18,10.193
+all,p06,orange,B2,False,40.237,28.789,27.992,11.992
+all,p07,banana,D,True,22.952,23.062,19.152,10.084
+all,p08,laptop,B2,True,13.918,29.83,29.102,13.728
+all,p09,bottle,B1,False,27.361,42.647,45.197,9.407
+all,p10,apple,K,True,8.26,8.266,8.265,8.274
+all,median,,,,11.088999999999999,19.3385,17.3775,8.840499999999999
+all,mean,,,,18.087600000000002,21.2962,21.2602,9.157399999999999
+excl p03,p01,bowl,K,True,7.253,7.275,7.229,7.194
+excl p03,p02,sandwich,K,True,5.618,5.62,5.621,5.617
+excl p03,p04,remote,LR,True,7.747,15.615,15.603,7.823
+excl p03,p05,cell phone,B1,True,40.29,44.619,47.18,10.193
+excl p03,p06,orange,B2,False,40.237,28.789,27.992,11.992
+excl p03,p07,banana,D,True,22.952,23.062,19.152,10.084
+excl p03,p08,laptop,B2,True,13.918,29.83,29.102,13.728
+excl p03,p09,bottle,B1,False,27.361,42.647,45.197,9.407
+excl p03,p10,apple,K,True,8.26,8.266,8.265,8.274
+excl p03,median,,,,13.918,23.062,19.152,9.407
+excl p03,mean,,,,19.29288888888889,22.858111111111114,22.81566666666667,9.368
