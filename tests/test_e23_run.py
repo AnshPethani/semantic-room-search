@@ -167,8 +167,11 @@ def test_launcher_detection_commands_and_environment(tmp_path):
     assert "yolo_detector_node" in yolo and "image_qos_reliability:=reliable" in yolo
     assert not any("oracle" in word for word in yolo)
 
+    # PATH built with this OS's separator and path style, so the test also passes on Windows
+    venv_bin = str(Path("/x/.venv") / "bin")
     env = er.trial_env(tmp_path, ep.RUN_DEFAULTS, "mac", extra={"K": "v"}, base={
-        "PATH": "/x/.venv/bin:/usr/bin", "VIRTUAL_ENV": "/x/.venv", "PYTHONPATH": "/old"})
+        "PATH": os.pathsep.join([venv_bin, "/usr/bin"]), "VIRTUAL_ENV": "/x/.venv",
+        "PYTHONPATH": "/old"})
     assert "VIRTUAL_ENV" not in env and env["PATH"] == "/usr/bin" and env["K"] == "v"
     assert env["PYTHONPATH"].split(os.pathsep) == [
         str(tmp_path / "src"), str(tmp_path / "ros" / "house_sim" / "scripts"), "/old"]
