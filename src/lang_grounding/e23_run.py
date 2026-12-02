@@ -980,7 +980,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m lang_grounding.e23_run",
         description="E2/E3 trial plan, runner and merge (docs/EXPERIMENTS.md).")
-    sub = parser.add_subparsers(dest="command", required=True)
+    # dest="subcommand": `demo` has an option --command, which would overwrite args.command
+    sub = parser.add_subparsers(dest="subcommand", required=True)
 
     p = sub.add_parser("plan", help="write the deterministic plan and its scenario files")
     p.add_argument("--config", help="settings file (default: configs/e2_e3.json)")
@@ -1049,7 +1050,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     handlers = {"plan": cmd_plan, "warm-cache": cmd_warm_cache, "run": cmd_run,
                 "demo": cmd_demo, "merge": cmd_merge}
     try:
-        return handlers[args.command](args)
+        return handlers[args.subcommand](args)
     except (PlanError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

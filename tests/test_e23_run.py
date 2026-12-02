@@ -307,3 +307,43 @@ def test_demo_and_gui_arguments_and_the_demo_commands_in_the_preflight(tmp_path,
     _, problems = er.resolve_grounding("cache", [*commands, "I'm thirsty"], tmp_path, {},
                                        cache_dir=cache)
     assert len(problems) == 1 and "I'm thirsty" in problems[0]  # a demo command that is not cached
+
+
+def test_main_dispatches_demo_and_run_gui_dry_runs_without_starting_anything(
+        tmp_path, monkeypatch, capsys):
+    """Regression: the subparsers' dest was "command", which the demo option --command then
+    overwrote, so main() raised KeyError: "I'm thirsty". These go through main() itself."""
+    def forbidden(*args, **kwargs):
+        raise AssertionError("a dry run started something")
+
+    # nothing can start: no trial, no process of any kind (also not the pre-flight's ros2 call)
+    monkeypatch.setattr(er, "run_trial", forbidden)
+    monkeypatch.setattr(er, "_quick", forbidden)
+    monkeypatch.setattr(er.subprocess, "Popen", forbidden)
+    monkeypatch.setattr(er.subprocess, "run", forbidden)
+    # no ROS, no grounding cache needed on the machine that runs the tests
+    monkeypatch.setattr(er, "detect_launcher", lambda override=None, **kw: er.Launcher("ros"))
+    monkeypatch.setattr(
+        er, "resolve_grounding",
+        lambda mode, commands, out_dir, env, **kw: (
+            er.GroundingSetup("cache", "fake", "m", tmp_path / "cache"), []))
+
+    code = er.main(["demo", "--command", "I'm thirsty", "--strategy", "ours", "--dry-run",
+                    "--out", str(tmp_path / "demo_out"), "--machine", "t"])
+    printed = capsys.readouterr().out
+    assert code == 0
+    assert "I'm thirsty" in printed and "gui:=true" in printed and "rviz:=true" in printed
+    assert "nothing was started" in printed
+
+    # run --only <id> --gui --dry-run: a one-trial plan whose scenario files exist in the repo
+    entry = er.demo_entry(er.build_parser().parse_args(
+        ["demo", "--command", "find the remote", "--strategy", "ours"]))
+    entry.update(trial_id="e2_p01_ours", experiment="e2")
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps({"version": 1, "trials": [entry]}))
+    code = er.main(["run", "--plan", str(plan_path), "--only", "e2_p01_ours", "--gui",
+                    "--dry-run", "--out", str(tmp_path / "run_out"), "--machine", "t"])
+    printed = capsys.readouterr().out
+    assert code == 0
+    assert "e2_p01_ours" in printed and "gui:=true" in printed and "rviz:=true" in printed
+    assert not (tmp_path / "run_out").exists() and not (tmp_path / "demo_out").exists()
