@@ -1,0 +1,23 @@
+experiment,set,group,n,successes,spl_mean
+E2,all placements,ours,10,9,0.7059094298864221
+E2,all placements,nearest,10,8,0.5558114141527889
+E2,all placements,sweep,10,9,0.6122105209695211
+E2,all placements,oracle,10,9,0.8985425837928144
+E2,plausible only,ours,8,7,0.8021562022435564
+E2,plausible only,nearest,8,6,0.6151234898961457
+E2,plausible only,sweep,8,7,0.6856954762384944
+E2,plausible only,oracle,8,7,0.873178229741018
+E2,implausible only,ours,2,2,0.3209223404578848
+E2,implausible only,nearest,2,2,0.31856311117936126
+E2,implausible only,sweep,2,2,0.31827069989362816
+E2,implausible only,oracle,2,2,1.0
+E2,excl p03,ours,9,8,0.6732480467123536
+E2,excl p03,nearest,9,7,0.5064571268364321
+E2,excl p03,sweep,9,8,0.5694594550428764
+E2,excl p03,oracle,9,8,0.8876214455006912
+E3,all,clutter 0,5,5,0.8579166923664957
+E3,all,clutter 5,10,10,0.8193066386588386
+E3,all,clutter 10,10,9,0.6909577435905447
+E3,excl p03,clutter 0,4,4,0.8224303958448599
+E3,excl p03,clutter 5,8,8,0.7750588433667402
+E3,excl p03,clutter 10,8,8,0.7439413563013095

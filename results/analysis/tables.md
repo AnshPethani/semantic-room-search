@@ -154,6 +154,64 @@ Clutter 0 has no seed.
 | excl p03 | 10 | p04 | remote | 2 | 2/2 | 2/2 | 118.7 | 9.43 | 0.00 |
 | excl p03 | 10 | p06 | orange | 2 | 2/2 | 2/2 | 292.9 | 38.8 | 0.00 |
 
+### Table 7: mean SPL (success weighted by path length)
+
+SPL_i = S_i · l_i / max(p_i, l_i): S_i = 1 for a found_touched_correct trial and 0 otherwise, p_i = the trial's path length, l_i = the shortest path of the placement. The true shortest (geodesic) path is not recorded, so l_i is the best observed one: the minimum path length among the successful E2 trials of any strategy on the same placement. A failed trial scores 0, so the mean is over all trials of the group (infrastructure failures excluded).
+
+| experiment | trials | strategy / clutter | n | successes | mean SPL |
+|---|---|---|---|---|---|
+| E2 | all placements | ours | 10 | 9 | 0.71 |
+| E2 | all placements | nearest | 10 | 8 | 0.56 |
+| E2 | all placements | sweep | 10 | 9 | 0.61 |
+| E2 | all placements | oracle | 10 | 9 | 0.90 |
+| E2 | plausible only | ours | 8 | 7 | 0.80 |
+| E2 | plausible only | nearest | 8 | 6 | 0.62 |
+| E2 | plausible only | sweep | 8 | 7 | 0.69 |
+| E2 | plausible only | oracle | 8 | 7 | 0.87 |
+| E2 | implausible only | ours | 2 | 2 | 0.32 |
+| E2 | implausible only | nearest | 2 | 2 | 0.32 |
+| E2 | implausible only | sweep | 2 | 2 | 0.32 |
+| E2 | implausible only | oracle | 2 | 2 | 1.00 |
+| E2 | excl p03 | ours | 9 | 8 | 0.67 |
+| E2 | excl p03 | nearest | 9 | 7 | 0.51 |
+| E2 | excl p03 | sweep | 9 | 8 | 0.57 |
+| E2 | excl p03 | oracle | 9 | 8 | 0.89 |
+| E3 | all | clutter 0 | 5 | 5 | 0.86 |
+| E3 | all | clutter 5 | 10 | 10 | 0.82 |
+| E3 | all | clutter 10 | 10 | 9 | 0.69 |
+| E3 | excl p03 | clutter 0 | 4 | 4 | 0.82 |
+| E3 | excl p03 | clutter 5 | 8 | 8 | 0.78 |
+| E3 | excl p03 | clutter 10 | 8 | 8 | 0.74 |
+
+### Table 7b: the best observed shortest path per placement
+
+No successful trial on a placement: no reference path, and every SPL there is 0.
+
+| placement | target | room | plausible | shortest observed (m) | best_trial | successful_e2_trials |
+|---|---|---|---|---|---|---|
+| p01 | bowl | K | yes | 7.19 | e2_p01_oracle | 4 |
+| p02 | sandwich | K | yes | 5.62 | e2_p02_oracle | 4 |
+| p03 | cup | K | yes | 7.24 | e2_p03_nearest | 4 |
+| p04 | remote | LR | yes | 7.75 | e2_p04_ours | 4 |
+| p05 | cell phone | B1 | yes | – | – | 0 |
+| p06 | orange | B2 | no | 12.0 | e2_p06_oracle | 4 |
+| p07 | banana | D | yes | 10.1 | e2_p07_oracle | 4 |
+| p08 | laptop | B2 | yes | 13.7 | e2_p08_oracle | 3 |
+| p09 | bottle | B1 | no | 9.41 | e2_p09_oracle | 4 |
+| p10 | apple | K | yes | 8.26 | e2_p10_ours | 4 |
+
+### Proposal goals (the goals of Table 1 of the proposal)
+
+| goal | measured | status |
+|---|---|---|
+| Grounding: top-1 >= 80% and top-2 >= 90% (E1, n = 39) | top-1 / top-2, gemini_full is the method of the system: gemini_full 88.5% / 97.4% (met); gemini_names_only 80.8% / 93.6% (met); keyword 76.9% / 84.4% (not met); uniform 37.2% / 62.6% (not met); ollama_full 26.9% / 62.0% (not met); ollama_names_only 6.0% / 37.6% (not met) | met |
+| Success >= 85% over >= 30 trials per method | touch success over all trials of the method: ours: 28/30 = 93.3%; nearest: 8/10 = 80.0%; sweep: 9/10 = 90.0%; oracle: 9/10 = 90.0%; fewer than 30 trials: nearest (10), sweep (10), oracle (10) | partly met (ours meet it; nearest: 10 trials, fewer than 30, success 80.0%, below 85%; sweep: 10 trials, fewer than 30; oracle: 10 trials, fewer than 30) |
+| SPL: ours greater than nearest and sweep (E2, mean SPL, best-observed shortest path) | mean SPL, all placements: ours 0.706, nearest 0.556, sweep 0.612, oracle 0.899; plausible only: ours 0.802, nearest 0.615, sweep 0.686, oracle 0.873; excl p03: ours 0.673, nearest 0.506, sweep 0.569, oracle 0.888 | met |
+| Path length and time to find at least 30% lower than sweep, plausible placements (time to find = sim time to the first detection) | 8 plausible placements; path median: ours 8.0, sweep 11.9, 33% lower; path mean: ours 14.2, sweep 17.4, 19% lower; time to find median: ours 29.2, sweep 56.4, 48% lower; time to find mean: ours 71.1, sweep 96.2, 26% lower | partly met (30% reached for path median, time to find median; not for path mean, time to find mean) |
+| Collisions: share of E3 clutter-5 trials with any collision <= 5% | 0 of 10 trials (0.0%) | met |
+| Touch success >= 90% of found targets | overall (unique trials): 54/59 found targets touched = 91.5%; E2 alone: 35/40 found targets touched = 87.5%; E3 alone: 19/19 found targets touched = 100.0% | partly met (met for overall (unique trials), E3 alone; not for E2 alone) |
+| LLM latency, hosted vs local (E1; the task gave no numeric threshold: counted as met when both are measured and compared) | hosted (gemini_full) mean 1.05 s, median 1.06, p95 1.33; local (ollama_full, llama3.1:8b) mean 4.29 s, median 4.12, p95 4.86; the hosted mean is 4.1 times lower | met |
+
 ### Table 5: every trial that is not found_touched_correct
 
 | trial_id | class | strategy | target | room | plausible | reason | touch_outcome | truth gap (m) | truth bearing (deg) | collisions | rooms_searched | rooms_reached |

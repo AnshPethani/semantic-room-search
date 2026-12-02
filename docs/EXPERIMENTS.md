@@ -243,8 +243,30 @@ non-planted object, and computes tables 1, 3 and 4 a second time without placeme
 trials ground to three targets), side by side in `SUMMARY.md`. Rates come with 95% Wilson
 intervals. The tables: 1 E2 by strategy; 2 plausible against implausible placements (small n is
 flagged); 3 paired per placement (time and path length); 4 E3 by clutter level, seed and
-placement (level 0 = the reused E2 `ours` trials); 5 every trial that is not correct; 6 run
+placement (level 0 = the reused E2 `ours` trials); 7 mean SPL (below); 5 every trial that is not
+correct; 6 run
 quality (attempts, infrastructure failures, ignored detections, wall time, grounding sources).
+
+**SPL (the proposal's metric, table 7).** `SPL_i = S_i * l_i / max(p_i, l_i)`: `S_i` is 1 for a
+`found_touched_correct` trial and 0 otherwise, `p_i` is the trial's `path_length_m`, and `l_i` is
+the shortest path of the placement. **The true shortest (geodesic) path is not recorded, so `l_i`
+is the best observed one:** the minimum `path_length_m` among the successful E2 trials of any
+strategy on the same placement (table 7b lists it per placement; a placement without any
+successful trial has no reference, and every SPL there is 0). So SPL measures the distance to the
+best run that was seen, not to the optimum. A failed trial scores 0 and the mean is over all
+trials of the group (infrastructure failures excluded). The mean SPL is reported per E2 strategy
+(all placements, plausible only, implausible only, and without p03) and per E3 clutter level.
+
+**Proposal goals.** `SUMMARY.md` and `tables.md` have a table with one row per goal of Table 1 of
+the proposal, computed from the trials and from `results/analysis/e1_table.csv` (`--e1`): grounding
+top-1 >= 80% and top-2 >= 90% (the other E1 methods are listed too); success >= 85% over >= 30
+trials per method (the trials per strategy are counted, so methods with fewer than 30 are named);
+SPL of ours above nearest and sweep; path length and time to find (time to the first detection) at
+least 30% lower than sweep on the plausible placements (medians and means); the share of E3
+clutter-5 trials with any collision <= 5%; touch success >= 90% of found targets (all 60 unique
+trials, E2 alone and E3 alone); and LLM latency hosted against local (the task gave no numeric
+threshold for it: the row counts as met when both are measured and compared). The status is `met`,
+`not met` or `partly met (reason)`; `not assessed` appears only if an input is missing.
 
 ## 9. The measured run (2026-12-01), from `results/analysis/SUMMARY.md`
 

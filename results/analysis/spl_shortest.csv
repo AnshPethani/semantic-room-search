@@ -1,0 +1,11 @@
+placement,target,room,plausible,shortest_m,best_trial,successful_e2_trials
+p01,bowl,K,True,7.194,e2_p01_oracle,4
+p02,sandwich,K,True,5.617,e2_p02_oracle,4
+p03,cup,K,True,7.239,e2_p03_nearest,4
+p04,remote,LR,True,7.747,e2_p04_ours,4
+p05,cell phone,B1,True,,,0
+p06,orange,B2,False,11.992,e2_p06_oracle,4
+p07,banana,D,True,10.084,e2_p07_oracle,4
+p08,laptop,B2,True,13.728,e2_p08_oracle,3
+p09,bottle,B1,False,9.407,e2_p09_oracle,4
+p10,apple,K,True,8.26,e2_p10_ours,4

@@ -21,6 +21,12 @@ Every trial gets exactly one class:
   grounding_failed       the grounding call failed (a failed trial, D-008; expected: none)
   infra_failure          the setup failed (not a task outcome; left out of every rate)
 "found" is reported separately: the first detection is of the planted target class.
+
+SPL (the proposal's metric): SPL_i = S_i * l_i / max(p_i, l_i) with S_i = 1 for a
+found_touched_correct trial and 0 otherwise, p_i = the trial's path_length_m and l_i = the
+shortest path for the placement. The true shortest (geodesic) path is not recorded, so l_i is
+the BEST OBSERVED one: the minimum path_length_m among the successful E2 trials of any strategy
+on the same placement (all successful trials of the placement if it has no successful E2 trial).
 """
 
 from __future__ import annotations
@@ -43,6 +49,7 @@ from lang_grounding.e23_results import FINISHED, read_lines
 DEFAULT_INPUT = REPO_ROOT / "results" / "e2_e3" / "wsl" / "trials.jsonl"
 DEFAULT_MAC = REPO_ROOT / "results" / "e2_e3" / "Anshs-MacBook-Air" / "trials.jsonl"
 DEFAULT_OUT = REPO_ROOT / "results" / "analysis"
+DEFAULT_E1 = REPO_ROOT / "results" / "analysis" / "e1_table.csv"
 CROSS_CHECK_IDS = ("e2_p01_ours", "e2_p06_sweep")
 EXCLUDED_PLACEMENT = "p03"  # grounds to several targets in every trial (cup, bottle, bowl)
 SMALL_N = 5  # a group with fewer trials is flagged "small n"
@@ -149,6 +156,7 @@ def classify_line(line: Mapping[str, Any]) -> dict[str, Any]:
         "grounding_mode": line.get("grounding_mode"), "detector": line.get("detector"),
         "record_has_detector": "detector" in rec,
         "detections_ignored": rec.get("detections_ignored"), "machine": line.get("machine"),
+        "spl": None, "shortest": None,  # filled in by add_spl (needs all the rows)
     }
 
 
@@ -165,7 +173,35 @@ def build_rows(lines: Sequence[Mapping[str, Any]]) -> tuple[list[dict[str, Any]]
                 best[tid] = item
         else:
             best[tid] = item
-    return [classify_line(item) for item in best.values()], extra
+    rows = [classify_line(item) for item in best.values()]
+    add_spl(rows)
+    return rows, extra
+
+
+def add_spl(rows: Sequence[dict[str, Any]]) -> None:
+    """Add `shortest` (l_i, the best observed shortest path of the placement) and `spl` to every
+    row. A trial that is not found_touched_correct scores 0; a success scores l / max(p, l).
+    Infrastructure failures have no SPL. l is the minimum path_length_m among the successful E2
+    trials of the placement (any strategy), or among all its successful trials if none of the E2
+    trials succeeded. The true geodesic is not recorded: this is a best-observed reference."""
+    best_e2: dict[str, float] = {}
+    best_all: dict[str, float] = {}
+    for r in rows:
+        if r["touch_success"] and r["path"] is not None:
+            place = r["placement"]
+            best_all[place] = min(best_all.get(place, math.inf), r["path"])
+            if r["experiment"] == "e2":
+                best_e2[place] = min(best_e2.get(place, math.inf), r["path"])
+    for r in rows:
+        if r["cls"] == INFRA or r["path"] is None:
+            continue
+        shortest = best_e2.get(r["placement"], best_all.get(r["placement"]))
+        r["shortest"] = shortest
+        if not r["touch_success"]:
+            r["spl"] = 0.0
+        elif shortest is not None:
+            denominator = max(r["path"], shortest)
+            r["spl"] = shortest / denominator if denominator > 0 else 1.0
 
 
 # --------------------------------------------------------------------------- summaries
@@ -192,6 +228,7 @@ def summarize(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         out[f"{name}_median"] = _median(vals)
         out[f"{name}_mean"] = _mean(vals)
     out["collisions_total"] = sum(r["collisions"] or 0 for r in live)
+    out["spl_mean"] = _mean([r["spl"] for r in live if r["spl"] is not None])
     return out
 
 
@@ -460,6 +497,247 @@ def table_cross_machine(rows, mac_lines, ids: Sequence[str] = CROSS_CHECK_IDS) -
                              "path_diff_m": "path, mac minus wsl (m)"})
 
 
+# --------------------------------------------------------------------------- SPL and the goals
+
+SPL_NOTE = (
+    "SPL_i = S_i · l_i / max(p_i, l_i): S_i = 1 for a found_touched_correct trial and 0 "
+    "otherwise, p_i = the trial's path length, l_i = the shortest path of the placement. The true "
+    "shortest (geodesic) path is not recorded, so l_i is the best observed one: the minimum path "
+    "length among the successful E2 trials of any strategy on the same placement. A failed trial "
+    "scores 0, so the mean is over all trials of the group (infrastructure failures excluded).")
+
+
+def table_spl(rows, exclude: str) -> Table:
+    """Mean SPL per E2 strategy (all placements, plausible only, implausible only, and without
+    the excluded placement) and per E3 clutter level."""
+    e2 = [r for r in rows if r["experiment"] == "e2" and r["cls"] != INFRA]
+    out: list[dict[str, Any]] = []
+
+    def add(experiment: str, set_name: str, group: str, members: Sequence[dict[str, Any]]) -> None:
+        vals = [r["spl"] for r in members if r["spl"] is not None]
+        out.append({"experiment": experiment, "set": set_name, "group": group,
+                    "n": len(members), "successes": sum(1 for r in members if r["touch_success"]),
+                    "spl_mean": _mean(vals)})
+
+    e2_sets = (("all placements", e2), ("plausible only", [r for r in e2 if r["plausible"]]),
+               ("implausible only", [r for r in e2 if not r["plausible"]]),
+               (f"excl {exclude}", [r for r in e2 if r["placement"] != exclude]))
+    for set_name, subset in e2_sets:
+        for s in _strategies(e2):
+            add("E2", set_name, s, [r for r in subset if r["strategy"] == s])
+    groups = e3_groups(rows)
+    if groups:
+        for set_name in ("all", f"excl {exclude}"):
+            for level, members in groups["levels"].items():
+                kept = [r for r in members if r["cls"] != INFRA
+                        and (set_name == "all" or r["placement"] != exclude)]
+                add("E3", set_name, f"clutter {level}", kept)
+    cols = ["experiment", "set", "group", "n", "successes", "spl_mean"]
+    return Table("spl", "Table 7: mean SPL (success weighted by path length)", cols, out, cols,
+                 {"spl_mean": "mean SPL", "set": "trials", "group": "strategy / clutter"},
+                 SPL_NOTE)
+
+
+def table_spl_shortest(rows) -> Table:
+    """The reference path l_i of every placement and the trial it comes from."""
+    out = []
+    for p in sorted({r["placement"] for r in rows if r["experiment"] == "e2"}):
+        mine = [r for r in rows if r["placement"] == p and r["touch_success"]
+                and r["path"] is not None]
+        e2_wins = [r for r in mine if r["experiment"] == "e2"]
+        pool = e2_wins or mine
+        best = min(pool, key=lambda r: r["path"], default=None)
+        first = next(r for r in rows if r["placement"] == p)
+        out.append({"placement": p, "target": first["target"], "room": first["room"],
+                    "plausible": first["plausible"],
+                    "shortest_m": best["path"] if best else None,
+                    "best_trial": best["trial_id"] if best else None,
+                    "successful_e2_trials": len(e2_wins)})
+    cols = ["placement", "target", "room", "plausible", "shortest_m", "best_trial",
+            "successful_e2_trials"]
+    return Table("spl_shortest", "Table 7b: the best observed shortest path per placement",
+                 cols, out, cols, {"shortest_m": "shortest observed (m)"},
+                 "No successful trial on a placement: no reference path, and every SPL there is 0.")
+
+
+def load_e1(path: Path) -> dict[str, dict[str, float | None]]:
+    """The overall rows of results/analysis/e1_table.csv by method (numbers as floats, percent
+    values as written there); empty if the file is missing."""
+    if not Path(path).is_file():
+        return {}
+    out: dict[str, dict[str, float | None]] = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            if row.get("scope") != "overall":
+                continue
+            numbers: dict[str, float | None] = {}
+            for key, value in row.items():
+                if key in ("scope", "method", "run", "model"):
+                    continue
+                try:
+                    numbers[key] = float(value)
+                except (TypeError, ValueError):
+                    numbers[key] = None
+            out[row["method"]] = numbers
+    return out
+
+
+def _pct(value: float) -> str:
+    return f"{value * 100:.1f}%"
+
+
+def table_proposal_goals(rows, e1: Mapping[str, Mapping[str, float | None]], exclude: str) -> Table:
+    """One row per goal of the proposal's Table 1, computed from the trials and from the E1
+    table. The status is `met`, `not met` or `partly met (reason)`; `not assessed` only when the
+    input needed for the goal is missing."""
+    live = [r for r in rows if r["cls"] != INFRA]
+    e2 = [r for r in live if r["experiment"] == "e2"]
+    goals: list[dict[str, str]] = []
+
+    def add(goal: str, measured: str, status: str) -> None:
+        goals.append({"goal": goal, "measured": measured, "status": status})
+
+    def verdict(passed: Sequence[str], failed: Sequence[str], why: str) -> str:
+        if not failed:
+            return "met"
+        if not passed:
+            return "not met"
+        return f"partly met ({why})"
+
+    # 1. grounding accuracy (E1)
+    goal = "Grounding: top-1 >= 80% and top-2 >= 90% (E1, n = 39)"
+    if "gemini_full" in e1:
+        parts = []
+        for m in ("gemini_full", "gemini_names_only", "keyword", "uniform", "ollama_full",
+                  "ollama_names_only"):
+            if m in e1 and e1[m]["top1_pct"] is not None and e1[m]["top2_pct"] is not None:
+                ok = e1[m]["top1_pct"] >= 80 and e1[m]["top2_pct"] >= 90
+                parts.append(f"{m} {e1[m]['top1_pct']:.1f}% / {e1[m]['top2_pct']:.1f}% "
+                             f"({'met' if ok else 'not met'})")
+        main = e1["gemini_full"]
+        main_ok = (main.get("top1_pct") or 0) >= 80 and (main.get("top2_pct") or 0) >= 90
+        add(goal, "top-1 / top-2, gemini_full is the method of the system: " + "; ".join(parts),
+            "met" if main_ok else "not met")
+    else:
+        add(goal, "results/analysis/e1_table.csv not found", "not assessed (no E1 data)")
+
+    # 2. success >= 85% over >= 30 trials per method
+    per = {s: (len([r for r in live if r["strategy"] == s]),
+               sum(1 for r in live if r["strategy"] == s and r["touch_success"]))
+           for s in _strategies(live)}
+    few = [s for s, (n, _) in per.items() if n < 30]
+    low = [s for s, (n, k) in per.items() if n and k / n < 0.85]
+    good = [s for s in per if s not in few and s not in low]
+    parts = [f"{s}: {k}/{n} = {_pct(k / n) if n else '–'}" for s, (n, k) in per.items()]
+    measured = "touch success over all trials of the method: " + "; ".join(parts)
+    measured += ("; fewer than 30 trials: " + ", ".join(f"{s} ({per[s][0]})" for s in few)
+                 if few else "; every method has at least 30 trials")
+    reasons = []
+    for s in per:
+        if s in good:
+            continue
+        why = []
+        if s in few:
+            why.append(f"{per[s][0]} trials, fewer than 30")
+        if s in low:
+            why.append(f"success {_pct(per[s][1] / per[s][0])}, below 85%")
+        reasons.append(f"{s}: " + ", ".join(why))
+    add("Success >= 85% over >= 30 trials per method", measured,
+        verdict(good, [s for s in per if s not in good],
+                f"{', '.join(good)} meet it; " + "; ".join(reasons)))
+
+    # 3. SPL: ours greater than nearest and sweep
+    def spl_of(subset, s):
+        return _mean([r["spl"] for r in subset if r["strategy"] == s and r["spl"] is not None])
+
+    sets = (("all placements", e2), ("plausible only", [r for r in e2 if r["plausible"]]),
+            (f"excl {exclude}", [r for r in e2 if r["placement"] != exclude]))
+    parts = []
+    for name, subset in sets:
+        shown = [f"{s} {spl_of(subset, s):.3f}" for s in _strategies(e2)
+                 if spl_of(subset, s) is not None]
+        parts.append(f"{name}: " + ", ".join(shown))
+    a, b, c = (spl_of(e2, s) for s in ("ours", "nearest", "sweep"))
+    goal = "SPL: ours greater than nearest and sweep (E2, mean SPL, best-observed shortest path)"
+    if None in (a, b, c):
+        add(goal, "; ".join(parts), "not assessed (a strategy has no trials)")
+    else:
+        beats = [name for name, value in (("nearest", b), ("sweep", c)) if a > value]
+        loses = [name for name in ("nearest", "sweep") if name not in beats]
+        add(goal, "mean SPL, " + "; ".join(parts),
+            verdict(beats, loses, f"ours is higher than {', '.join(beats)} only"))
+
+    # 4. path length and time to find at least 30% lower than sweep on plausible placements
+    plaus_rows = [r for r in e2 if r["plausible"]]
+
+    def values(s: str, key: str) -> list[float]:
+        return [r[key] for r in plaus_rows if r["strategy"] == s and r[key] is not None]
+
+    checks = []
+    for label, key, fn in (("path median", "path", _median), ("path mean", "path", _mean),
+                           ("time to find median", "t_detect", _median),
+                           ("time to find mean", "t_detect", _mean)):
+        ours_v, sweep_v = fn(values("ours", key)), fn(values("sweep", key))
+        if ours_v is not None and sweep_v:
+            checks.append((label, ours_v, sweep_v, (sweep_v - ours_v) / sweep_v))
+    goal = ("Path length and time to find at least 30% lower than sweep, plausible placements "
+            "(time to find = sim time to the first detection)")
+    if checks:
+        measured = (f"{len({r['placement'] for r in plaus_rows})} plausible placements; "
+                    + "; ".join(f"{label}: ours {o:.1f}, sweep {s:.1f}, {red * 100:.0f}% lower"
+                                for label, o, s, red in checks))
+        passed = [x[0] for x in checks if x[3] >= 0.30]
+        failed = [x[0] for x in checks if x[3] < 0.30]
+        add(goal, measured, verdict(passed, failed,
+                                    f"30% reached for {', '.join(passed)}; not for "
+                                    f"{', '.join(failed)}"))
+    else:
+        add(goal, "no plausible E2 trials of ours and sweep", "not assessed (no trials)")
+
+    # 5. collisions in E3 clutter 5
+    clutter5 = [r for r in live if r["experiment"] == "e3" and r["clutter"] == 5]
+    goal = "Collisions: share of E3 clutter-5 trials with any collision <= 5%"
+    if clutter5:
+        hit = sum(1 for r in clutter5 if (r["collisions"] or 0) > 0)
+        add(goal, f"{hit} of {len(clutter5)} trials ({_pct(hit / len(clutter5))})",
+            "met" if hit / len(clutter5) <= 0.05 else "not met")
+    else:
+        add(goal, "no E3 clutter-5 trials", "not assessed (no trials)")
+
+    # 6. touch success >= 90% of found targets
+    parts, passed, failed = [], [], []
+    for name, group in (("overall (unique trials)", live), ("E2 alone", e2),
+                        ("E3 alone", [r for r in live if r["experiment"] == "e3"])):
+        found = sum(1 for r in group if r["found"])
+        won = sum(1 for r in group if r["touch_success"])
+        rate = won / found if found else None
+        parts.append(f"{name}: {won}/{found} found targets touched = "
+                     f"{_pct(rate) if rate is not None else '–'}")
+        if rate is not None:
+            (passed if rate >= 0.90 else failed).append(name)
+    add("Touch success >= 90% of found targets", "; ".join(parts),
+        verdict(passed, failed, f"met for {', '.join(passed)}; not for {', '.join(failed)}")
+        if passed or failed else "not assessed (no found targets)")
+
+    # 7. LLM latency, hosted against local (E1)
+    goal = ("LLM latency, hosted vs local (E1; the task gave no numeric threshold: counted as "
+            "met when both are measured and compared)")
+    hosted, local = e1.get("gemini_full"), e1.get("ollama_full")
+    if hosted and local and hosted.get("latency_mean_s") and local.get("latency_mean_s"):
+        add(goal, f"hosted (gemini_full) mean {hosted['latency_mean_s']:.2f} s, median "
+                  f"{hosted['latency_median_s']:.2f}, p95 {hosted['latency_p95_s']:.2f}; local "
+                  f"(ollama_full, llama3.1:8b) mean {local['latency_mean_s']:.2f} s, median "
+                  f"{local['latency_median_s']:.2f}, p95 {local['latency_p95_s']:.2f}; the "
+                  f"hosted mean is {local['latency_mean_s'] / hosted['latency_mean_s']:.1f} "
+                  "times lower", "met")
+    else:
+        add(goal, "latency not found in results/analysis/e1_table.csv",
+            "not assessed (no E1 data)")
+    cols = ["goal", "measured", "status"]
+    return Table("proposal_goals", "Proposal goals (the goals of Table 1 of the proposal)",
+                 cols, goals, cols, {})
+
+
 # --------------------------------------------------------------------------- facts and caveats
 
 def multi_target_facts(rows) -> dict[str, Any]:
@@ -544,6 +822,30 @@ def build_caveats(rows, exclude: str, extra_lines: int, cross: Table) -> list[st
              if len({r["cls"] for r in live_e2 if r["placement"] == p}) > 1]
     out.append("**Placements where the strategies ended differently:** "
                + (", ".join(mixed) if mixed else "none") + ".")
+
+    plaus_rows = [r for r in live_e2 if r["plausible"]]
+    ours_p = [r for r in plaus_rows if r["strategy"] == "ours"]
+    oracle_p = [r for r in plaus_rows if r["strategy"] == "oracle"]
+    if ours_p and oracle_p:
+        def med(group, key):
+            return _median([r[key] for r in group if r[key] is not None])
+
+        out.append(
+            f"**Ours against the oracle strategy.** On the {len(ours_p)} plausible placements the "
+            f"median time to finish is {_cell(med(ours_p, 't_finish'))} s for ours and "
+            f"{_cell(med(oracle_p, 't_finish'))} s for the oracle strategy, and the median path "
+            f"length {_cell(med(ours_p, 'path'))} m against {_cell(med(oracle_p, 'path'))} m; the "
+            "oracle strategy is told the room of the target, so this is the distance to the best "
+            "possible room order, not to a baseline.")
+    unreferenced = [p for p in placements
+                    if not any(r["touch_success"] for r in live_e2 if r["placement"] == p)]
+    out.append(
+        "**SPL uses the best observed path.** l_i is the shortest path among the successful E2 "
+        "trials of any strategy on the placement; the geodesic is not recorded. A trial that "
+        "matches the best run scores 1, so SPL measures the distance to the best run seen, not "
+        "to the optimum. Placements without any successful E2 trial ("
+        + (", ".join(unreferenced) if unreferenced else "none")
+        + ") have no reference and every strategy scores 0 there.")
 
     facts = multi_target_facts(rows)
     targets = "; ".join("[" + ", ".join(t) + "]" for t in facts["multi_targets"]) or "none"
@@ -798,6 +1100,14 @@ def write_report(rows, tables: Sequence[Table], cross: Table, caveats: Sequence[
                  "e3_by_seed", "e3_by_placement"):
         if name in by_name:
             summary += by_name[name].md()
+    summary += ["## SPL (success weighted by path length)", ""]
+    for name in ("spl", "spl_shortest"):
+        if name in by_name:
+            summary += by_name[name].md()
+    if "proposal_goals" in by_name:
+        summary += ["## Proposal goals", "", "Each goal is checked against the data; the status "
+                    "is `met`, `not met` or `partly met (reason)`.", ""]
+        summary += by_name["proposal_goals"].md()
     summary += cross.md()
     summary += by_name["run_quality"].md()
     summary += ["## Caveats", ""] + [f"- {c}" for c in caveats] + [""]
@@ -815,9 +1125,10 @@ def write_report(rows, tables: Sequence[Table], cross: Table, caveats: Sequence[
 
 def analyze(
     input_path: Path, out_dir: Path, mac_path: Path | None = None,
-    exclude: str = EXCLUDED_PLACEMENT, figures: bool = True,
+    exclude: str = EXCLUDED_PLACEMENT, figures: bool = True, e1_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run the whole analysis; returns the rows, tables and the files written."""
+    """Run the whole analysis; returns the rows, tables and the files written. The E1 table
+    (default results/analysis/e1_table.csv) feeds the grounding and latency goals."""
     lines = read_lines(input_path)
     if not lines:
         raise ValueError(f"no trials in {input_path}")
@@ -830,8 +1141,9 @@ def analyze(
                      "Table 3a: E2 per placement, sim time to finish (s)", exclude),
         table_paired(rows, "path", "e2_paired_path",
                      "Table 3b: E2 per placement, path length (m)", exclude),
-        *tables_e3(rows, exclude), table_failures(rows), table_run_quality(rows, extra),
-        table_classes(rows)]
+        *tables_e3(rows, exclude), table_spl(rows, exclude), table_spl_shortest(rows),
+        table_proposal_goals(rows, load_e1(e1_path or DEFAULT_E1), exclude),
+        table_failures(rows), table_run_quality(rows, extra), table_classes(rows)]
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for t in [*tables, cross]:
@@ -869,12 +1181,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", help="output folder (default: results/analysis)")
     parser.add_argument("--exclude-placement", default=EXCLUDED_PLACEMENT,
                         help="placement left out of the sensitivity version (default p03)")
+    parser.add_argument("--e1", help="E1 table for the grounding and latency goals "
+                        "(default: results/analysis/e1_table.csv)")
     parser.add_argument("--no-figures", action="store_true", help="tables only")
     args = parser.parse_args(argv)
     source = _path(args.input, DEFAULT_INPUT)
     try:
         result = analyze(source, _path(args.out, DEFAULT_OUT), _path(args.mac, DEFAULT_MAC),
-                         args.exclude_placement, figures=not args.no_figures)
+                         args.exclude_placement, figures=not args.no_figures,
+                         e1_path=_path(args.e1, DEFAULT_E1))
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

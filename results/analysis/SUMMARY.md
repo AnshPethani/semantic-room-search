@@ -153,6 +153,70 @@ Clutter 0 has no seed.
 | excl p03 | 10 | p04 | remote | 2 | 2/2 | 2/2 | 118.7 | 9.43 | 0.00 |
 | excl p03 | 10 | p06 | orange | 2 | 2/2 | 2/2 | 292.9 | 38.8 | 0.00 |
 
+## SPL (success weighted by path length)
+
+### Table 7: mean SPL (success weighted by path length)
+
+SPL_i = S_i · l_i / max(p_i, l_i): S_i = 1 for a found_touched_correct trial and 0 otherwise, p_i = the trial's path length, l_i = the shortest path of the placement. The true shortest (geodesic) path is not recorded, so l_i is the best observed one: the minimum path length among the successful E2 trials of any strategy on the same placement. A failed trial scores 0, so the mean is over all trials of the group (infrastructure failures excluded).
+
+| experiment | trials | strategy / clutter | n | successes | mean SPL |
+|---|---|---|---|---|---|
+| E2 | all placements | ours | 10 | 9 | 0.71 |
+| E2 | all placements | nearest | 10 | 8 | 0.56 |
+| E2 | all placements | sweep | 10 | 9 | 0.61 |
+| E2 | all placements | oracle | 10 | 9 | 0.90 |
+| E2 | plausible only | ours | 8 | 7 | 0.80 |
+| E2 | plausible only | nearest | 8 | 6 | 0.62 |
+| E2 | plausible only | sweep | 8 | 7 | 0.69 |
+| E2 | plausible only | oracle | 8 | 7 | 0.87 |
+| E2 | implausible only | ours | 2 | 2 | 0.32 |
+| E2 | implausible only | nearest | 2 | 2 | 0.32 |
+| E2 | implausible only | sweep | 2 | 2 | 0.32 |
+| E2 | implausible only | oracle | 2 | 2 | 1.00 |
+| E2 | excl p03 | ours | 9 | 8 | 0.67 |
+| E2 | excl p03 | nearest | 9 | 7 | 0.51 |
+| E2 | excl p03 | sweep | 9 | 8 | 0.57 |
+| E2 | excl p03 | oracle | 9 | 8 | 0.89 |
+| E3 | all | clutter 0 | 5 | 5 | 0.86 |
+| E3 | all | clutter 5 | 10 | 10 | 0.82 |
+| E3 | all | clutter 10 | 10 | 9 | 0.69 |
+| E3 | excl p03 | clutter 0 | 4 | 4 | 0.82 |
+| E3 | excl p03 | clutter 5 | 8 | 8 | 0.78 |
+| E3 | excl p03 | clutter 10 | 8 | 8 | 0.74 |
+
+### Table 7b: the best observed shortest path per placement
+
+No successful trial on a placement: no reference path, and every SPL there is 0.
+
+| placement | target | room | plausible | shortest observed (m) | best_trial | successful_e2_trials |
+|---|---|---|---|---|---|---|
+| p01 | bowl | K | yes | 7.19 | e2_p01_oracle | 4 |
+| p02 | sandwich | K | yes | 5.62 | e2_p02_oracle | 4 |
+| p03 | cup | K | yes | 7.24 | e2_p03_nearest | 4 |
+| p04 | remote | LR | yes | 7.75 | e2_p04_ours | 4 |
+| p05 | cell phone | B1 | yes | – | – | 0 |
+| p06 | orange | B2 | no | 12.0 | e2_p06_oracle | 4 |
+| p07 | banana | D | yes | 10.1 | e2_p07_oracle | 4 |
+| p08 | laptop | B2 | yes | 13.7 | e2_p08_oracle | 3 |
+| p09 | bottle | B1 | no | 9.41 | e2_p09_oracle | 4 |
+| p10 | apple | K | yes | 8.26 | e2_p10_ours | 4 |
+
+## Proposal goals
+
+Each goal is checked against the data; the status is `met`, `not met` or `partly met (reason)`.
+
+### Proposal goals (the goals of Table 1 of the proposal)
+
+| goal | measured | status |
+|---|---|---|
+| Grounding: top-1 >= 80% and top-2 >= 90% (E1, n = 39) | top-1 / top-2, gemini_full is the method of the system: gemini_full 88.5% / 97.4% (met); gemini_names_only 80.8% / 93.6% (met); keyword 76.9% / 84.4% (not met); uniform 37.2% / 62.6% (not met); ollama_full 26.9% / 62.0% (not met); ollama_names_only 6.0% / 37.6% (not met) | met |
+| Success >= 85% over >= 30 trials per method | touch success over all trials of the method: ours: 28/30 = 93.3%; nearest: 8/10 = 80.0%; sweep: 9/10 = 90.0%; oracle: 9/10 = 90.0%; fewer than 30 trials: nearest (10), sweep (10), oracle (10) | partly met (ours meet it; nearest: 10 trials, fewer than 30, success 80.0%, below 85%; sweep: 10 trials, fewer than 30; oracle: 10 trials, fewer than 30) |
+| SPL: ours greater than nearest and sweep (E2, mean SPL, best-observed shortest path) | mean SPL, all placements: ours 0.706, nearest 0.556, sweep 0.612, oracle 0.899; plausible only: ours 0.802, nearest 0.615, sweep 0.686, oracle 0.873; excl p03: ours 0.673, nearest 0.506, sweep 0.569, oracle 0.888 | met |
+| Path length and time to find at least 30% lower than sweep, plausible placements (time to find = sim time to the first detection) | 8 plausible placements; path median: ours 8.0, sweep 11.9, 33% lower; path mean: ours 14.2, sweep 17.4, 19% lower; time to find median: ours 29.2, sweep 56.4, 48% lower; time to find mean: ours 71.1, sweep 96.2, 26% lower | partly met (30% reached for path median, time to find median; not for path mean, time to find mean) |
+| Collisions: share of E3 clutter-5 trials with any collision <= 5% | 0 of 10 trials (0.0%) | met |
+| Touch success >= 90% of found targets | overall (unique trials): 54/59 found targets touched = 91.5%; E2 alone: 35/40 found targets touched = 87.5%; E3 alone: 19/19 found targets touched = 100.0% | partly met (met for overall (unique trials), E3 alone; not for E2 alone) |
+| LLM latency, hosted vs local (E1; the task gave no numeric threshold: counted as met when both are measured and compared) | hosted (gemini_full) mean 1.05 s, median 1.06, p95 1.33; local (ollama_full, llama3.1:8b) mean 4.29 s, median 4.12, p95 4.86; the hosted mean is 4.1 times lower | met |
+
 ### Cross-machine check (Mac against WSL, one trial each)
 
 | trial_id | machine | class | found | t detect (s) | t finish (s) | path (m) | collisions | wall (s) | path, mac minus wsl (m) |
@@ -192,6 +256,8 @@ Clutter 0 has no seed.
 - **Detector and grounding.** Detector: oracle (a perfect camera over the ground truth, not a learned detector); grounding source(s): cache (answers recorded once with the model, replayed from the cache).
 - **Placements where every strategy failed:** p05 (cell phone in B1).
 - **Placements where the strategies ended differently:** p08.
+- **Ours against the oracle strategy.** On the 8 plausible placements the median time to finish is 48.3 s for ours and 48.3 s for the oracle strategy, and the median path length 8.00 m against 8.05 m; the oracle strategy is told the room of the target, so this is the distance to the best possible room order, not to a baseline.
+- **SPL uses the best observed path.** l_i is the shortest path among the successful E2 trials of any strategy on the placement; the geodesic is not recorded. A trial that matches the best run scores 1, so SPL measures the distance to the best run seen, not to the optimum. Placements without any successful E2 trial (p05) have no reference and every strategy scores 0 there.
 - **Multi-target grounding.** 8 of 60 finished trials grounded to more than one target (placements: p03; target lists: [cup, bottle, bowl]); 0 trials touched a non-planted object (0 classed as touched_wrong_object). Any grounded target counts as a detection (D-162), so such a trial is not a clean single-target search.
 - **Sensitivity: tables 1, 3 and 4 without p03.** Quantities that change when p03 is left out: n: E2 ours: 10 → 9; E2 nearest: 10 → 9; E2 sweep: 10 → 9; E2 oracle: 10 → 9; E3 clutter 0: 5 → 4; E3 clutter 5: 10 → 8; E3 clutter 10: 10 → 8 | found_k: E2 ours: 10 → 9; E2 nearest: 10 → 9; E2 sweep: 10 → 9; E2 oracle: 10 → 9; E3 clutter 0: 5 → 4; E3 clutter 5: 10 → 8; E3 clutter 10: 9 → 8 | touch_k: E2 ours: 9 → 8; E2 nearest: 8 → 7; E2 sweep: 9 → 8; E2 oracle: 9 → 8; E3 clutter 0: 5 → 4; E3 clutter 5: 10 → 8; E3 clutter 10: 9 → 8 | t_detect_median: E2 ours: 49.2 → 65.7; E2 nearest: 102.3 → 116.8; E2 sweep: 98.7 → 109.7; E2 oracle: 32.4 → 33.3; E3 clutter 0: 25.5 → 29.2; E3 clutter 5: 27.9 → 31.4; E3 clutter 10: 27.7 → 29.0 | t_finish_median: E2 ours: 69.1 → 85.8; E2 nearest: 123.7 → 139.5; E2 sweep: 119.9 → 132.8; E2 oracle: 52.8 → 53.4; E3 clutter 0: 39.6 → 46.0; E3 clutter 5: 65.9 → 88.5 | path_median: E2 ours: 11.1 → 13.9; E2 nearest: 19.3 → 23.1; E2 sweep: 17.4 → 19.2; E2 oracle: 8.84 → 9.41; E3 clutter 0: 7.25 → 7.50; E3 clutter 5: 7.84 → 8.51; E3 clutter 10: 8.11 → 8.10 | path_mean: E2 ours: 18.1 → 19.3; E2 nearest: 21.3 → 22.9; E2 sweep: 21.3 → 22.8; E2 oracle: 9.16 → 9.37; E3 clutter 0: 13.6 → 15.2; E3 clutter 5: 12.5 → 13.8; E3 clutter 10: 18.0 → 15.4. Quantities that do not change for any strategy or clutter level: collisions_mean.
 - **Strategies that cannot differ.** On 4 of 10 placements all strategies visited the same rooms in the same order (p01, p02, p03, p10): there the strategies differ only by noise.
