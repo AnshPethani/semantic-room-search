@@ -249,10 +249,10 @@ def test_demo_and_gui_arguments_and_the_demo_commands_in_the_preflight(tmp_path,
     demo = parser.parse_args(["demo", "--command", "find the remote", "--strategy", "ours"])
     assert (demo.scenario, demo.clutter_count, demo.clutter_seed) == ("demo", 0, 0)
     assert (demo.detector, demo.dry_run, demo.grounding) == ("oracle", False, "cache")
-    for bad in (["demo", "--command", "x", "--strategy", "random"],
-                ["demo", "--strategy", "ours"]):
-        with pytest.raises(SystemExit):  # a strategy that does not exist; no command at all
-            parser.parse_args(bad)
+    with pytest.raises(SystemExit):  # a strategy that does not exist
+        parser.parse_args(["demo", "--command", "x", "--strategy", "random"])
+    bare = parser.parse_args(["demo"])  # no arguments: the default is filled in by cmd_demo
+    assert (bare.command, bare.strategy) == (None, er.DEFAULT_DEMO_STRATEGY)
     entry = er.demo_entry(parser.parse_args(
         ["demo", "--command", "find the remote", "--strategy", "sweep", "--clutter-count", "5",
          "--clutter-seed", "2"]))
@@ -309,24 +309,44 @@ def test_demo_and_gui_arguments_and_the_demo_commands_in_the_preflight(tmp_path,
     assert len(problems) == 1 and "I'm thirsty" in problems[0]  # a demo command that is not cached
 
 
-def test_main_dispatches_demo_and_run_gui_dry_runs_without_starting_anything(
-        tmp_path, monkeypatch, capsys):
-    """Regression: the subparsers' dest was "command", which the demo option --command then
-    overwrote, so main() raised KeyError: "I'm thirsty". These go through main() itself."""
+def _nothing_can_start(monkeypatch, tmp_path):
+    """No trial and no process of any kind (also not the pre-flight's ros2 call), and neither
+    ROS nor the grounding cache is needed on the machine that runs the tests."""
     def forbidden(*args, **kwargs):
         raise AssertionError("a dry run started something")
 
-    # nothing can start: no trial, no process of any kind (also not the pre-flight's ros2 call)
     monkeypatch.setattr(er, "run_trial", forbidden)
     monkeypatch.setattr(er, "_quick", forbidden)
     monkeypatch.setattr(er.subprocess, "Popen", forbidden)
     monkeypatch.setattr(er.subprocess, "run", forbidden)
-    # no ROS, no grounding cache needed on the machine that runs the tests
     monkeypatch.setattr(er, "detect_launcher", lambda override=None, **kw: er.Launcher("ros"))
     monkeypatch.setattr(
         er, "resolve_grounding",
         lambda mode, commands, out_dir, env, **kw: (
             er.GroundingSetup("cache", "fake", "m", tmp_path / "cache"), []))
+
+
+def test_demo_with_no_arguments_uses_the_default_command(tmp_path, monkeypatch, capsys):
+    _nothing_can_start(monkeypatch, tmp_path)
+    code = er.main(["demo", "--dry-run", "--out", str(tmp_path / "demo_out"), "--machine", "t"])
+    printed = capsys.readouterr().out
+    assert code == 0 and "no --command given" in printed
+    assert "'find me food'" in printed and "strategy ours" in printed
+    assert "gui:=true" in printed and "nothing was started" in printed
+    assert er.DEFAULT_DEMO_COMMAND in ep.load_config(None)["demo_commands"]  # it is cached
+    # with arguments nothing changes: no default note, the given command is used
+    er.main(["demo", "--command", "find the remote", "--strategy", "sweep", "--dry-run",
+             "--out", str(tmp_path / "demo_out"), "--machine", "t"])
+    printed = capsys.readouterr().out
+    assert "no --command given" not in printed and "'find the remote'" in printed
+    assert "strategy sweep" in printed
+
+
+def test_main_dispatches_demo_and_run_gui_dry_runs_without_starting_anything(
+        tmp_path, monkeypatch, capsys):
+    """Regression: the subparsers' dest was "command", which the demo option --command then
+    overwrote, so main() raised KeyError: "I'm thirsty". These go through main() itself."""
+    _nothing_can_start(monkeypatch, tmp_path)
 
     code = er.main(["demo", "--command", "I'm thirsty", "--strategy", "ours", "--dry-run",
                     "--out", str(tmp_path / "demo_out"), "--machine", "t"])

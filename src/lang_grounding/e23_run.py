@@ -6,6 +6,7 @@
     python -m lang_grounding.e23_run run --only e2_p01_ours    # one trial
     python -m lang_grounding.e23_run run --shard 1/2           # half of the plan
     python -m lang_grounding.e23_run merge                     # combine the output folders
+    python -m lang_grounding.e23_run demo                      # "find me food", ours, windows on
     python -m lang_grounding.e23_run demo --command "find the remote" --strategy ours
     python -m lang_grounding.e23_run run --only e2_p08_ours --gui      # with the windows
 
@@ -75,6 +76,8 @@ from lang_grounding.scene_graph import load_scene_graph
 
 RESULTS_DIR = REPO_ROOT / "results" / "e2_e3"
 DEMO_DIR = REPO_ROOT / "results" / "demo"  # GUI runs and demos; never results/e2_e3
+DEFAULT_DEMO_COMMAND = "find me food"  # `demo` with no --command; one of demo_commands (cached)
+DEFAULT_DEMO_STRATEGY = "ours"
 GROUNDING_CACHE_DIR = REPO_ROOT / "data" / "grounding_cache"
 MANIFEST_NAME = "MANIFEST.json"
 PLACEHOLDER_KEY = "cache-only-no-key"  # lets the Gemini backend start when every answer is cached
@@ -894,6 +897,10 @@ def cmd_demo(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     run_cfg = {**config["run"], "retries": 0}  # no second attempt on the screen
     machine = _machine_name(args.machine)
+    if args.command is None:  # `demo` with no arguments: a sensible default, said out loud
+        args.command = DEFAULT_DEMO_COMMAND
+        print(f"no --command given: using the default demo command {args.command!r} "
+              f"(strategy {args.strategy}, scenario {args.scenario}, windows on)")
     entry = demo_entry(args)
     out_dir = Path(args.out) if args.out else DEMO_DIR / machine
     if not out_dir.is_absolute():
@@ -1000,8 +1007,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("demo", help="one ad hoc trial with the Gazebo window and RViz, for a "
                                     "screen recording (results/demo/<machine>/)")
-    p.add_argument("--command", required=True, help="the command, in quotes")
-    p.add_argument("--strategy", required=True, choices=["ours", "nearest", "sweep", "oracle"])
+    p.add_argument("--command", default=None,
+                   help=f"the command, in quotes (default: {DEFAULT_DEMO_COMMAND!r}, a demo "
+                        "command answered from the committed cache)")
+    p.add_argument("--strategy", default=DEFAULT_DEMO_STRATEGY,
+                   choices=["ours", "nearest", "sweep", "oracle"])
     p.add_argument("--scenario", default="demo",
                    help="demo (the demo scene) or a plan scenario such as e2_e3_p08")
     p.add_argument("--clutter-count", type=int, default=0, help="0 to 10")

@@ -10,6 +10,10 @@ catches both. Two forms:
 - `demo` runs an **ad hoc** trial for any cached command, without a plan entry (shots a to d).
 - `run --only <trial_id> --gui` runs **one plan trial** with the windows (shots e to h).
 
+`demo` with **no arguments** runs `--command "find me food" --strategy ours` (scenario `demo`,
+windows on) and prints which command it chose; this is the one-command demo of the README Quick
+start. Any option you give replaces its default, and with arguments nothing else changes.
+
 Both use the same start-up, readiness checks, shutdown and cleanup as the experiment trials and
 the **cached grounding**, so Kristika needs no API key. They write to
 `results/demo/<machine>/trials.jsonl` and **never to `results/e2_e3/`** (`run --gui` also runs a
@@ -76,12 +80,14 @@ python -m lang_grounding.e23_run demo --command "find the remote" --strategy our
 python3 -m lang_grounding.e23_run demo --command "find the remote" --strategy ours     # WSL
 ```
 
-### b. "find me food" (a category command)
+### b. "find me food" (a category command; also what `demo` does with no arguments)
 
 The command names no object: the grounding turns it into several food classes and a prior over
 the rooms. The demo scene has food in the kitchen (K) and the dining area (D).
 
 ```
+python -m lang_grounding.e23_run demo                                                  # Mac, the same
+python3 -m lang_grounding.e23_run demo                                                 # WSL, the same
 python -m lang_grounding.e23_run demo --command "find me food" --strategy ours         # Mac
 python3 -m lang_grounding.e23_run demo --command "find me food" --strategy ours        # WSL
 ```
