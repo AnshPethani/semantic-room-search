@@ -1,0 +1,24 @@
+{
+  "key": "277b621dafb4ce3fd305d06f1af9ee2d04d51c2fdb8f197b9d2b7dbca45070bd",
+  "command": "find me food",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796172201.248696,
+  "result": {
+    "targets": [
+      "banana",
+      "apple",
+      "orange",
+      "sandwich"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.5,
+      "LR": 0.2,
+      "D": 0.15,
+      "B1": 0.05,
+      "B2": 0.05
+    },
+    "room_constraint": null,
+    "rationale": "Food items are most commonly found and stored in the kitchen and dining areas."
+  }
+}

@@ -6,6 +6,11 @@
     python -m lang_grounding.e23_run run --only e2_p01_ours    # one trial
     python -m lang_grounding.e23_run run --shard 1/2           # half of the plan
     python -m lang_grounding.e23_run merge                     # combine the output folders
+    python -m lang_grounding.e23_run demo --command "find the remote" --strategy ours
+    python -m lang_grounding.e23_run run --only e2_p08_ours --gui      # with the windows
+
+`demo` and `run --gui` start the Gazebo window and RViz for one trial, for a screen recording
+(docs/DEMO.md, D-197); they write to results/demo/<machine>/, never to results/e2_e3/.
 
 No ROS imports: ROS is only started as processes (`ros2 launch`, `ros2 run`) through a launcher
 that is either the pixi workspace of the Mac, a sourced ROS 2 (WSL) or a setup.bash. For every
@@ -43,6 +48,7 @@ from lang_grounding.e23_plan import (
     PLAN_PATH,
     PlanError,
     build_plan,
+    check_demo_commands,
     check_plan,
     load_config,
     load_plan,
@@ -68,6 +74,7 @@ from lang_grounding.prompts import PromptBuilder
 from lang_grounding.scene_graph import load_scene_graph
 
 RESULTS_DIR = REPO_ROOT / "results" / "e2_e3"
+DEMO_DIR = REPO_ROOT / "results" / "demo"  # GUI runs and demos; never results/e2_e3
 GROUNDING_CACHE_DIR = REPO_ROOT / "data" / "grounding_cache"
 MANIFEST_NAME = "MANIFEST.json"
 PLACEHOLDER_KEY = "cache-only-no-key"  # lets the Gemini backend start when every answer is cached
@@ -257,15 +264,17 @@ def resolve_grounding(
 
 def build_commands(
     entry: Mapping[str, Any], *, repo_root: Path, detector: str, trial_dir: Path,
-    grounding: GroundingSetup, run_cfg: Mapping[str, Any],
+    grounding: GroundingSetup, run_cfg: Mapping[str, Any], gui: bool = False,
 ) -> dict[str, list[str]]:
-    """The four commands of a trial as argument lists (before the launcher wraps them)."""
+    """The four commands of a trial as argument lists (before the launcher wraps them). `gui`
+    starts the Gazebo window and RViz (demo runs, D-197); the default is headless."""
     scenario_file = str(repo_root / entry["scenario_file"])
     objects_file = str(repo_root / entry["objects_file"])
     clutter_seed = entry["clutter_seed"] if entry["clutter_seed"] is not None else 0
+    window = "true" if gui else "false"
     sim = ["ros2", "launch", "house_sim", "trial.launch.py", f"scenario:={scenario_file}",
            f"clutter_count:={entry['clutter_count']}", f"clutter_seed:={clutter_seed}",
-           "gui:=false", "rviz:=false"]
+           f"gui:={window}", f"rviz:={window}"]
     ground_node = ["ros2", "run", "lang_grounding_ros", "ground_command_node", "--ros-args",
                    "-p", f"backend:={grounding.backend}", "-p", f"cache_dir:={grounding.cache_dir}"]
     if detector == "yolo":
@@ -454,6 +463,7 @@ class Context:
     run_cfg: Mapping[str, Any]
     machine: str
     cleanup: bool = True
+    gui: bool = False  # demo runs: the Gazebo window and RViz, a pre-roll and a hold (D-197)
 
 
 @dataclass
@@ -472,7 +482,7 @@ def run_attempt(entry: Mapping[str, Any], ctx: Context, number: int) -> Attempt:
     adir = ctx.out_dir / "trials" / entry["trial_id"] / f"a{number}"
     adir.mkdir(parents=True, exist_ok=True)
     cmds = build_commands(entry, repo_root=ctx.repo_root, detector=ctx.detector, trial_dir=adir,
-                          grounding=ctx.grounding, run_cfg=cfg)
+                          grounding=ctx.grounding, run_cfg=cfg, gui=ctx.gui)
     env = trial_env(ctx.repo_root, cfg, ctx.machine, extra=ctx.grounding.env)
     procs = Procs(ctx.launcher, env, adir)
 
@@ -506,6 +516,11 @@ def run_attempt(entry: Mapping[str, Any], ctx: Context, number: int) -> Attempt:
                 reason = wait_until(lambda: check_models(run, expected, clutter),
                                     float(cfg["models_timeout_s"]), interval, procs,
                                     "objects not spawned")
+        if reason is None and ctx.gui:
+            pre_roll = float(cfg["demo_pre_roll_s"])
+            print(f"\n*** The simulation window is ready: START YOUR SCREEN RECORDING NOW. "
+                  f"The trial {entry['trial_id']} starts in {pre_roll:g} s. ***\n", flush=True)
+            time.sleep(pre_roll)
         if reason is None:
             procs.start("ground", cmds["ground"])
             reason = wait_until(
@@ -536,6 +551,12 @@ def run_attempt(entry: Mapping[str, Any], ctx: Context, number: int) -> Attempt:
                 found = [r for r in read_lines(adir / "trials.jsonl")
                          if r.get("trial_id") == entry["trial_id"]]
                 record = found[-1] if found else None
+            if ctx.gui:  # keep the last frames in the recording, then shut down as usual
+                hold = float(cfg["demo_hold_s"])
+                print(f"\n*** The trial has ended. The simulation stays up for {hold:g} s so the "
+                      "last frames are recorded; stop your recording after that. ***\n",
+                      flush=True)
+                time.sleep(hold)
     finally:
         procs.stop_all()
         if ctx.cleanup:
@@ -618,9 +639,31 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def grounding_commands(plan: Mapping[str, Any], demo_commands: Sequence[str]) -> list[str]:
+    """Every command that must be in the grounding cache: the plan's and the demo commands."""
+    seen = dict.fromkeys(plan_commands(plan))
+    for command in demo_commands:
+        seen.setdefault(command, None)
+    return list(seen)
+
+
+def describe_result(result: Any) -> dict[str, Any]:
+    """What a grounded command means, for a human to check: the targets, the room constraint
+    and the three rooms with the highest prior."""
+    data = result.model_dump(mode="json")
+    top = sorted(data["room_prior"].items(), key=lambda item: -item[1])[:3]
+    return {"targets": list(data["targets"]), "room_constraint": data.get("room_constraint"),
+            "top_rooms": [[room, round(prob, 3)] for room, prob in top]}
+
+
 def cmd_warm_cache(args: argparse.Namespace) -> int:
-    """Ground every command of the plan once and keep the answers in the committed cache."""
-    commands = plan_commands(load_plan(args.plan))
+    """Ground every command of the plan and the demo commands once and keep the answers in the
+    committed cache. For each demo command the grounded targets, the room constraint and the top
+    three rooms are printed (and kept in the manifest) so that a person can check them."""
+    plan = load_plan(args.plan)
+    demo = load_config(args.config)["demo_commands"]
+    commands = grounding_commands(plan, demo)
+    plan_only = set(plan_commands(plan))
     config, graph, vocabulary, prompts = _grounding_parts(None, args.env_file)
     backend = create_backend(args.backend, config)
     table = load_keyword_table(config.resolve(config.paths.keyword_table))
@@ -632,7 +675,16 @@ def cmd_warm_cache(args: argparse.Namespace) -> int:
         outcome = ground(command, graph, vocabulary, backend, cache, None, prompts=prompts,
                          keyword_table=table, floor=config.floor)
         print(f"  {command!r}: {outcome.source} ({outcome.model}, {outcome.latency_s:.1f} s)")
-        results[command] = {"source": outcome.source, "latency_s": round(outcome.latency_s, 2)}
+        results[command] = {"source": outcome.source, "latency_s": round(outcome.latency_s, 2),
+                            "kind": ("plan+demo" if command in plan_only else "demo")
+                            if command in demo else "plan"}
+        if command in demo:
+            meaning = describe_result(outcome.result)
+            results[command].update(meaning)
+            constraint = meaning["room_constraint"]
+            print(f"      targets: {', '.join(meaning['targets'])}; room_constraint: "
+                  f"{', '.join(constraint) if constraint else 'none'}; top rooms: "
+                  + ", ".join(f"{room} {prob:.2f}" for room, prob in meaning["top_rooms"]))
         if outcome.source == "fallback":
             bad.append(f"{command!r}: {'; '.join(outcome.errors) or 'fallback'}")
         elif outcome.source == "llm":
@@ -642,7 +694,8 @@ def cmd_warm_cache(args: argparse.Namespace) -> int:
               + "\n  ".join(bad), file=sys.stderr)
         return 1
     manifest = {"created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-                "backend": args.backend, "model": backend.model, "commands": results}
+                "backend": args.backend, "model": backend.model,
+                "demo_commands": list(demo), "commands": results}
     cache_dir.mkdir(parents=True, exist_ok=True)
     (cache_dir / MANIFEST_NAME).write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
     print(f"cached {len(commands)} commands in {cache_dir} (model {backend.model}); commit that "
@@ -708,14 +761,15 @@ def _print_dry_run(
     run_cfg: Mapping[str, Any], problems: Sequence[str],
 ) -> None:
     for t in todo:
-        kind = "plausible" if t["plausible"] else "implausible"
+        kind = ("ad hoc" if t["experiment"] == "demo"
+                else "plausible" if t["plausible"] else "implausible")
         print(f"  {t['trial_id']:<18} {t['strategy']:<8} {t['target']:<11} in {t['room']:<3} "
               f"{kind:<11} clutter {t['clutter_count']}/{t['clutter_seed']}  {t['command']!r}")
     if todo and launcher is not None and grounding is not None:
         first = todo[0]
         cmds = build_commands(first, repo_root=REPO_ROOT, detector=args.detector,
                               trial_dir=out_dir / "trials" / first["trial_id"] / "a1",
-                              grounding=grounding, run_cfg=run_cfg)
+                              grounding=grounding, run_cfg=run_cfg, gui=args.gui)
         where = f"cd {launcher.cwd} && " if launcher.cwd else ""
         print(f"commands of the first trial ({first['trial_id']}), as started:")
         for name, argv in cmds.items():
@@ -728,15 +782,28 @@ def _print_dry_run(
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    run_cfg = load_config(args.config)["run"]
+    config = load_config(args.config)
+    run_cfg = config["run"]
     plan = load_plan(args.plan)
     machine = _machine_name(args.machine)
     selected = select_trials(plan, args)
-    out_dir = Path(args.out) if args.out else RESULTS_DIR / (
-        machine + ("-yolo" if args.detector == "yolo" else ""))
+    if args.gui and len(selected) != 1:
+        print(f"--gui shows one trial on the screen: select it with --only <trial_id> (this "
+              f"command selects {len(selected)} trials)", file=sys.stderr)
+        return 2
+    if args.out:
+        out_dir = Path(args.out)
+    elif args.gui:  # a demonstration never writes into the experiment results
+        out_dir = DEMO_DIR / machine
+    else:
+        out_dir = RESULTS_DIR / (machine + ("-yolo" if args.detector == "yolo" else ""))
     if not out_dir.is_absolute():
         out_dir = REPO_ROOT / out_dir
-    todo = pending(selected, read_lines(out_dir / "trials.jsonl"))
+    if args.gui:  # shown again even if the trial has finished before; no retry on screen
+        todo = list(selected)
+        run_cfg = {**run_cfg, "retries": 0}
+    else:
+        todo = pending(selected, read_lines(out_dir / "trials.jsonl"))
     finished = len(selected) - len(todo)
     if args.limit:
         todo = todo[:args.limit]
@@ -747,11 +814,11 @@ def cmd_run(args: argparse.Namespace) -> int:
     except LauncherError as exc:
         launcher_error = str(exc)
     grounding, grounding_problems = resolve_grounding(
-        args.grounding, plan_commands(plan), out_dir, os.environ)
+        args.grounding, grounding_commands(plan, config["demo_commands"]), out_dir, os.environ)
     ctx = None
     if launcher is not None and grounding is not None:
         ctx = Context(REPO_ROOT, launcher, out_dir, args.detector, grounding, run_cfg, machine,
-                      cleanup=not args.no_cleanup)
+                      cleanup=not args.no_cleanup, gui=args.gui)
     problems = preflight(args, ctx, launcher_error, todo, grounding_problems)
 
     print(f"plan: {len(plan['trials'])} trials; selected {len(selected)}; already finished "
@@ -784,6 +851,94 @@ def cmd_run(args: argparse.Namespace) -> int:
         print("\ninterrupted; run the same command again to resume", file=sys.stderr)
         return 130
     return 0
+
+
+def resolve_scenario(name: str, repo_root: Path = REPO_ROOT) -> tuple[str, str]:
+    """(scenario file, truth file), relative to the repository root, of a scenario name: a
+    generated plan scenario (`e2_e3_p08`, in results/plans/scenarios) or one of house_sim's
+    (`demo`, in objects/scenarios with data/objects_<name>.json)."""
+    if re.fullmatch(r"[A-Za-z0-9_.-]+", name) is None:
+        raise PlanError(f"scenario {name!r}: use a plain name such as demo or e2_e3_p08")
+    candidates = [
+        (f"results/plans/scenarios/{name}.yaml", f"results/plans/scenarios/objects_{name}.json"),
+        (f"ros/house_sim/objects/scenarios/{name}.yaml", f"data/objects_{name}.json")]
+    for scenario, truth in candidates:
+        if (repo_root / scenario).is_file() and (repo_root / truth).is_file():
+            return scenario, truth
+    raise PlanError(f"no scenario {name!r}: expected {candidates[0][0]} or {candidates[1][0]} "
+                    "together with its truth file")
+
+
+def demo_entry(args: argparse.Namespace) -> dict[str, Any]:
+    """The ad hoc trial of a demo: a plan-style entry without a plan (experiment `demo`)."""
+    check_demo_commands([args.command])  # a plain text: it goes to the node as -p command:=...
+    if not 0 <= args.clutter_count <= 10:
+        raise PlanError("--clutter-count must be between 0 and 10")
+    scenario_file, objects_file = resolve_scenario(args.scenario)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    slug = re.sub(r"[^a-z0-9]+", "_", args.command.lower()).strip("_")[:24]
+    return {
+        "trial_id": f"demo_{stamp}_{args.strategy}_{slug}", "experiment": "demo",
+        "placement": "", "strategy": args.strategy, "clutter_count": args.clutter_count,
+        "clutter_seed": args.clutter_seed if args.clutter_count else None, "seed": 0,
+        "target": "", "plausible": False, "room": "", "command": args.command,
+        "scenario": args.scenario, "scenario_file": scenario_file, "objects_file": objects_file,
+        "timeout_s": float(args.timeout_s), "no_target_rooms": ["E"]}
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    """One ad hoc trial with the Gazebo window and RViz, for a screen recording (D-197). It uses
+    the same start-up, readiness, shutdown and cleanup as the plan trials and the cached
+    grounding (the same pre-flight check); it writes to results/demo/<machine>/ and never to
+    results/e2_e3/."""
+    config = load_config(args.config)
+    run_cfg = {**config["run"], "retries": 0}  # no second attempt on the screen
+    machine = _machine_name(args.machine)
+    entry = demo_entry(args)
+    out_dir = Path(args.out) if args.out else DEMO_DIR / machine
+    if not out_dir.is_absolute():
+        out_dir = REPO_ROOT / out_dir
+    args.gui = True  # a demo always shows the windows
+
+    launcher, launcher_error = None, None
+    try:
+        launcher = detect_launcher(args.launcher)
+    except LauncherError as exc:
+        launcher_error = str(exc)
+    grounding, grounding_problems = resolve_grounding(
+        args.grounding, [args.command], out_dir, os.environ)
+    ctx = None
+    if launcher is not None and grounding is not None:
+        ctx = Context(REPO_ROOT, launcher, out_dir, args.detector, grounding, run_cfg, machine,
+                      cleanup=not args.no_cleanup, gui=True)
+    problems = preflight(args, ctx, launcher_error, [entry], grounding_problems)
+
+    print(f"demo {entry['trial_id']}: {args.command!r}, strategy {args.strategy}, scenario "
+          f"{args.scenario}, clutter {entry['clutter_count']}/{entry['clutter_seed']}")
+    print(f"machine {machine}, detector {args.detector}, grounding {args.grounding}, launcher "
+          f"{launcher.describe() if launcher else 'NOT FOUND'}, output {out_dir}")
+    if args.command not in config["demo_commands"]:
+        print("note: this command is not in demo_commands of configs/e2_e3.json; it runs only if "
+              "its answer is in the grounding cache")
+    if args.dry_run:
+        _print_dry_run([entry], launcher, grounding, out_dir, args, run_cfg, problems)
+        return 1 if problems else 0
+    if problems or ctx is None:
+        print("cannot start:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return 2
+    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        result = run_trial(entry, ctx)
+    except KeyboardInterrupt:
+        print("\ninterrupted", file=sys.stderr)
+        return 130
+    append_line(out_dir / "trials.jsonl", result)
+    label = result["outcome"] if result["status"] == FINISHED else "INFRA FAILURE"
+    print(f"{entry['trial_id']}  {label}  {fmt_duration(result['wall_s'])}  record in "
+          f"{out_dir / 'trials.jsonl'}", flush=True)
+    if result["status"] != FINISHED:
+        print(f"    {result['infra_reason'][:300]}", flush=True)
+    return 0 if result["status"] == FINISHED else 1
 
 
 def cmd_merge(args: argparse.Namespace) -> int:
@@ -839,6 +994,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--env-file", help="env file with GEMINI_API_KEY (default: .env)")
     p.add_argument("--cache-dir", default=str(GROUNDING_CACHE_DIR))
     p.add_argument("--pause", type=float, default=5.0, help="s between model calls")
+    p.add_argument("--config",
+                   help="settings file with demo_commands (default: configs/e2_e3.json)")
+
+    p = sub.add_parser("demo", help="one ad hoc trial with the Gazebo window and RViz, for a "
+                                    "screen recording (results/demo/<machine>/)")
+    p.add_argument("--command", required=True, help="the command, in quotes")
+    p.add_argument("--strategy", required=True, choices=["ours", "nearest", "sweep", "oracle"])
+    p.add_argument("--scenario", default="demo",
+                   help="demo (the demo scene) or a plan scenario such as e2_e3_p08")
+    p.add_argument("--clutter-count", type=int, default=0, help="0 to 10")
+    p.add_argument("--clutter-seed", type=int, default=0)
+    p.add_argument("--timeout-s", type=float, default=600.0, help="simulated seconds")
+    p.add_argument("--detector", choices=["oracle", "yolo"], default="oracle")
+    p.add_argument("--out", help="output folder (default: results/demo/<machine>/)")
+    p.add_argument("--machine", help="name in the output folder (default: the host name)")
+    p.add_argument("--launcher", help="ros, pixi, pixi:<dir> or source:<setup.bash>")
+    p.add_argument("--config", help="settings file (default: configs/e2_e3.json)")
+    p.add_argument("--grounding", choices=["cache", "fake"], default="cache")
+    p.add_argument("--no-cleanup", action="store_true")
+    p.add_argument("--dry-run", action="store_true", help="print what would run, start nothing")
 
     p = sub.add_parser("run", help="run trials of the plan, one after the other")
     p.add_argument("--plan")
@@ -855,6 +1030,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="cache: the committed warm cache; fake: scripted answers, tests only")
     p.add_argument("--no-cleanup", action="store_true",
                    help="do not kill leftover gz/ros2 processes before and after each trial")
+    p.add_argument("--gui", action="store_true",
+                   help="show the Gazebo window and RViz for ONE trial (needs --only "
+                        "<trial_id>); writes to results/demo/<machine>/ and runs it even if it "
+                        "has finished")
 
     p = sub.add_parser("merge", help="combine output folders and print the coverage table")
     p.add_argument("--plan")
@@ -868,7 +1047,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     handlers = {"plan": cmd_plan, "warm-cache": cmd_warm_cache, "run": cmd_run,
-                "merge": cmd_merge}
+                "demo": cmd_demo, "merge": cmd_merge}
     try:
         return handlers[args.command](args)
     except (PlanError, ValueError) as exc:

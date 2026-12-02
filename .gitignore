@@ -29,6 +29,7 @@ logs/
 
 # E2/E3 runner: the per-trial logs are not committed, the trials.jsonl of each machine is
 results/e2_e3/*/trials/
+results/demo/*/trials/
 
 # Generated trial output (task manager default and test runs); results/e1 is E1 evidence and stays tracked
 results/trials/

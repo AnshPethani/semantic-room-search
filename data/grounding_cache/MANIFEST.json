@@ -1,47 +1,162 @@
 {
-  "created_utc": "2026-12-01T00:17:23+00:00",
+  "created_utc": "2026-12-02T00:43:49+00:00",
   "backend": "gemini",
   "model": "gemini-3.5-flash-lite",
+  "demo_commands": [
+    "find the remote",
+    "find me food",
+    "I'm thirsty",
+    "look in the bedroom next to the living room for a book"
+  ],
   "commands": {
     "find the bowl": {
-      "source": "llm",
-      "latency_s": 1.28
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "go and find the sandwich": {
-      "source": "llm",
-      "latency_s": 0.99
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "I'm looking for the cup": {
-      "source": "llm",
-      "latency_s": 1.06
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "can you bring me the remote": {
-      "source": "llm",
-      "latency_s": 0.97
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "where is the cell phone?": {
-      "source": "llm",
-      "latency_s": 1.18
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "find the orange": {
-      "source": "llm",
-      "latency_s": 1.04
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "go and find the banana": {
-      "source": "llm",
-      "latency_s": 1.04
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "I'm looking for the laptop": {
-      "source": "llm",
-      "latency_s": 0.97
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "can you bring me the bottle": {
-      "source": "llm",
-      "latency_s": 1.01
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
     },
     "where is the apple?": {
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "plan"
+    },
+    "find the remote": {
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "demo",
+      "targets": [
+        "remote"
+      ],
+      "room_constraint": null,
+      "top_rooms": [
+        [
+          "LR",
+          0.6
+        ],
+        [
+          "B2",
+          0.13
+        ],
+        [
+          "B1",
+          0.12
+        ]
+      ]
+    },
+    "find me food": {
+      "source": "cache",
+      "latency_s": 0.0,
+      "kind": "demo",
+      "targets": [
+        "banana",
+        "apple",
+        "orange",
+        "sandwich"
+      ],
+      "room_constraint": null,
+      "top_rooms": [
+        [
+          "K",
+          0.5
+        ],
+        [
+          "LR",
+          0.2
+        ],
+        [
+          "D",
+          0.15
+        ]
+      ]
+    },
+    "I'm thirsty": {
       "source": "llm",
-      "latency_s": 0.94
+      "latency_s": 0.96,
+      "kind": "demo",
+      "targets": [
+        "bottle",
+        "cup"
+      ],
+      "room_constraint": null,
+      "top_rooms": [
+        [
+          "K",
+          0.5
+        ],
+        [
+          "LR",
+          0.2
+        ],
+        [
+          "D",
+          0.15
+        ]
+      ]
+    },
+    "look in the bedroom next to the living room for a book": {
+      "source": "llm",
+      "latency_s": 1.03,
+      "kind": "demo",
+      "targets": [
+        "book"
+      ],
+      "room_constraint": [
+        "B1",
+        "B2"
+      ],
+      "top_rooms": [
+        [
+          "B1",
+          0.48
+        ],
+        [
+          "B2",
+          0.48
+        ],
+        [
+          "E",
+          0.01
+        ]
+      ]
     }
   }
 }

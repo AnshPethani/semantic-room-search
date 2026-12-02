@@ -240,3 +240,70 @@ def test_the_grounding_cache_is_warmed_checked_and_replayed_without_a_key(tmp_pa
                                     cache_dir=gemini)
     assert setup.env == {"GEMINI_MODEL": "m-1"}  # a real key is left alone
     assert Path(er.GROUNDING_CACHE_DIR).name == "grounding_cache"
+
+
+# ----------------------------------------------------------------- demo mode (D-197)
+
+def test_demo_and_gui_arguments_and_the_demo_commands_in_the_preflight(tmp_path, capsys):
+    parser = er.build_parser()
+    demo = parser.parse_args(["demo", "--command", "find the remote", "--strategy", "ours"])
+    assert (demo.scenario, demo.clutter_count, demo.clutter_seed) == ("demo", 0, 0)
+    assert (demo.detector, demo.dry_run, demo.grounding) == ("oracle", False, "cache")
+    for bad in (["demo", "--command", "x", "--strategy", "random"],
+                ["demo", "--strategy", "ours"]):
+        with pytest.raises(SystemExit):  # a strategy that does not exist; no command at all
+            parser.parse_args(bad)
+    entry = er.demo_entry(parser.parse_args(
+        ["demo", "--command", "find the remote", "--strategy", "sweep", "--clutter-count", "5",
+         "--clutter-seed", "2"]))
+    assert (entry["experiment"], entry["strategy"], entry["clutter_seed"]) == ("demo", "sweep", 2)
+    assert entry["scenario_file"].endswith("scenarios/demo.yaml")
+    assert entry["objects_file"] == "data/objects_demo.json"
+    for args, match in ((["--command", "find: the cup"], "demo command"),
+                        (["--command", "find the cup", "--scenario", "no_such"], "no scenario")):
+        with pytest.raises(ep.PlanError, match=match):
+            er.demo_entry(parser.parse_args(["demo", "--strategy", "ours", *args]))
+
+    # the default is headless and unchanged; the windows only with gui=True
+    assert parser.parse_args(["run"]).gui is False
+    grounding = er.GroundingSetup("cache", "gemini", "model-x", tmp_path / "cache")
+    headless = er.build_commands(ENTRY, repo_root=tmp_path, detector="oracle",
+                                 trial_dir=tmp_path / "a1", grounding=grounding,
+                                 run_cfg=ep.RUN_DEFAULTS)["sim"]
+    shown = er.build_commands(ENTRY, repo_root=tmp_path, detector="oracle",
+                              trial_dir=tmp_path / "a1", grounding=grounding,
+                              run_cfg=ep.RUN_DEFAULTS, gui=True)["sim"]
+    assert {"gui:=false", "rviz:=false"} <= set(headless)
+    assert {"gui:=true", "rviz:=true"} <= set(shown) and not {"gui:=false"} & set(shown)
+
+    # --gui shows one trial: several are refused before anything starts
+    plan = {"version": 1, "trials": [{"trial_id": "t1", "command": "find the cup"},
+                                     {"trial_id": "t2", "command": "find the cup"}]}
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan))
+    assert er.main(["run", "--plan", str(plan_path), "--only", "t1,t2", "--gui"]) == 2
+    assert "--gui shows one trial" in capsys.readouterr().err
+    assert er.main(["run", "--plan", str(plan_path), "--gui"]) == 2  # no --only: two trials
+
+    # warm-cache grounds the demo commands too, prints what they mean and lists them
+    settings = json.loads((Path(__file__).resolve().parents[1] / "configs" / "e2_e3.json")
+                          .read_text())
+    settings["demo_commands"] = ["find the remote"]
+    settings_path = tmp_path / "settings.json"
+    settings_path.write_text(json.dumps(settings))
+    cache = tmp_path / "cache"
+    assert er.main(["warm-cache", "--plan", str(plan_path), "--backend", "fake", "--pause", "0",
+                    "--cache-dir", str(cache), "--config", str(settings_path)]) == 0
+    printed = capsys.readouterr().out
+    assert "targets:" in printed and "room_constraint:" in printed and "top rooms:" in printed
+    manifest = json.loads((cache / "MANIFEST.json").read_text())
+    assert manifest["demo_commands"] == ["find the remote"]
+    assert manifest["commands"]["find the remote"]["kind"] == "demo"
+    assert manifest["commands"]["find the remote"]["targets"]  # kept for a human to check
+
+    commands = er.grounding_commands(plan, ["find the remote"])
+    assert commands == ["find the cup", "find the remote"]
+    assert er.resolve_grounding("cache", commands, tmp_path, {}, cache_dir=cache)[1] == []
+    _, problems = er.resolve_grounding("cache", [*commands, "I'm thirsty"], tmp_path, {},
+                                       cache_dir=cache)
+    assert len(problems) == 1 and "I'm thirsty" in problems[0]  # a demo command that is not cached

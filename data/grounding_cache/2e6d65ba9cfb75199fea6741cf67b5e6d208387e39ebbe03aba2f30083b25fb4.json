@@ -1,0 +1,21 @@
+{
+  "key": "2e6d65ba9cfb75199fea6741cf67b5e6d208387e39ebbe03aba2f30083b25fb4",
+  "command": "find the remote",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796172195.37401,
+  "result": {
+    "targets": [
+      "remote"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.05,
+      "LR": 0.6,
+      "D": 0.05,
+      "B1": 0.12,
+      "B2": 0.13
+    },
+    "room_constraint": null,
+    "rationale": "Remotes are typically found in the living room near a TV or in bedrooms."
+  }
+}

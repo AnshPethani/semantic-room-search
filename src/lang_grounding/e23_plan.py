@@ -40,6 +40,8 @@ RUN_DEFAULTS: dict[str, Any] = {
     "models_timeout_s": 120.0, "service_timeout_s": 90.0, "poll_interval_s": 4.0,
     "settle_s": 5.0, "startup_timeout_s": 120.0, "trial_wall_timeout_s": 2400.0,
     "log_keep_lines": 20000, "leftover_patterns": [],
+    "demo_pre_roll_s": 15.0,  # GUI runs: s between "start recording" and the start of the trial
+    "demo_hold_s": 8.0,  # GUI runs: s the simulation stays up after the trial ends
 }
 
 
@@ -90,15 +92,29 @@ def check_plan_config(pc: Mapping[str, Any]) -> dict[str, Any]:
     return pc
 
 
+def check_demo_commands(items: Any) -> list[str]:
+    """The `demo_commands` of the settings: distinct plain command texts (D-197), grounded and
+    cached by `warm-cache` next to the plan's commands so the demo runs need no API key."""
+    _require(isinstance(items, list) and all(isinstance(c, str) for c in items),
+             "demo_commands must be a list of strings")
+    _require(len(set(items)) == len(items), "demo_commands has a command twice")
+    for command in items:
+        _require(_SAFE_COMMAND.fullmatch(command) is not None,
+                 f"demo command {command!r}: only letters, digits and ' ? . , ! - are allowed")
+    return list(items)
+
+
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
-    """configs/e2_e3.json as {"plan": ..., "run": ...} (run settings get defaults)."""
+    """configs/e2_e3.json as {"plan": ..., "run": ..., "demo_commands": [...]} (run settings
+    get defaults; the demo commands may be missing)."""
     p = Path(path) if path else CONFIG_PATH
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise PlanError(f"cannot read settings {p}: {exc}") from exc
     return {"plan": check_plan_config(data.get("plan") or {}),
-            "run": {**RUN_DEFAULTS, **(data.get("run") or {})}}
+            "run": {**RUN_DEFAULTS, **(data.get("run") or {})},
+            "demo_commands": check_demo_commands(data.get("demo_commands") or [])}
 
 
 def config_hash(plan_config: Mapping[str, Any]) -> str:

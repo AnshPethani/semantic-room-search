@@ -1,0 +1,24 @@
+{
+  "key": "6d8356084e8cd3077b49049ecd1d4ddc2e2f9f57df594377176e3aac4f66fd1e",
+  "command": "look in the bedroom next to the living room for a book",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796172224.756126,
+  "result": {
+    "targets": [
+      "book"
+    ],
+    "room_prior": {
+      "E": 0.01,
+      "K": 0.01,
+      "LR": 0.01,
+      "D": 0.01,
+      "B1": 0.48,
+      "B2": 0.48
+    },
+    "room_constraint": [
+      "B1",
+      "B2"
+    ],
+    "rationale": "Both bedrooms are next to the living room, so probability is distributed between them."
+  }
+}

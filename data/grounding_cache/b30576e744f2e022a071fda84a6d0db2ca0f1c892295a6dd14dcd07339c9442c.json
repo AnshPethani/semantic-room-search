@@ -1,0 +1,22 @@
+{
+  "key": "b30576e744f2e022a071fda84a6d0db2ca0f1c892295a6dd14dcd07339c9442c",
+  "command": "I'm thirsty",
+  "model": "gemini-3.5-flash-lite",
+  "created": 1796172218.722785,
+  "result": {
+    "targets": [
+      "bottle",
+      "cup"
+    ],
+    "room_prior": {
+      "E": 0.05,
+      "K": 0.5,
+      "LR": 0.2,
+      "D": 0.15,
+      "B1": 0.05,
+      "B2": 0.05
+    },
+    "room_constraint": null,
+    "rationale": "Thirst implies looking for a drink, so bottles and cups are searched mainly in the kitchen and living areas."
+  }
+}

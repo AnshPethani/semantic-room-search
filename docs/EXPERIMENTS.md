@@ -287,3 +287,25 @@ threshold for it: the row counts as met when both are measured and compared). Th
   (D-190); this phrasing was not one after grounding.
 - Interpretation, intervals, the sensitivity run and the caveats are in `results/analysis/`
   (`SUMMARY.md`, `tables.md`, the figures); this section only records the run.
+
+## 10. Demo mode (for the video)
+
+Written 2026-12-01, not run; step by step in [DEMO.md](DEMO.md), decision D-197.
+
+- `python -m lang_grounding.e23_run demo --command "<text>" --strategy ours|nearest|sweep|oracle
+  [--scenario demo] [--clutter-count N --clutter-seed S] [--detector oracle]` runs one ad hoc trial
+  with the Gazebo window and RViz (`gui:=true rviz:=true`), using the same start-up, readiness,
+  shutdown and cleanup as the plan trials and the cached grounding (the same pre-flight check). It
+  writes to `results/demo/<machine>/`, never to `results/e2_e3/`.
+- `run --only <trial_id> --gui` does the same for one plan trial (it is refused for more than one
+  trial, writes to `results/demo/<machine>/` and runs the trial even if it has finished). Without
+  `--gui` the runner behaves as before.
+- The runner prints when the simulation window is ready ("start your screen recording now"),
+  waits `run.demo_pre_roll_s` (15 s), and keeps the simulation up `run.demo_hold_s` (8 s) after the
+  trial.
+- `configs/e2_e3.json` has `demo_commands` (find the remote; find me food; I'm thirsty; look in
+  the bedroom next to the living room for a book). `warm-cache` grounds and caches them with the
+  plan's commands, prints for each its targets, room constraint and top three rooms, and lists them
+  in the manifest. **The pre-flight check of every run now also covers the demo commands**, so
+  after pulling this change a run stops with "not in the grounding cache" until `warm-cache` has
+  been run again on the Mac and `data/grounding_cache/` committed.

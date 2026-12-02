@@ -26,8 +26,16 @@
       "where is the {n}?"
     ]
   },
+  "demo_commands": [
+    "find the remote",
+    "find me food",
+    "I'm thirsty",
+    "look in the bedroom next to the living room for a book"
+  ],
   "run": {
     "retries": 1,
+    "demo_pre_roll_s": 15.0,
+    "demo_hold_s": 8.0,
     "oracle_max_range": 3.0,
     "ros_domain_id": 77,
     "sim_ready_timeout_s": 300.0,
